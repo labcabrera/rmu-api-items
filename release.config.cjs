@@ -1,4 +1,4 @@
-// Semantic-release configuration used by `make create-release` (see Makefile).
+// Semantic-release configuration used by `make release-create` (see Makefile).
 //
 // The next version is derived from Conventional Commits since the last tag:
 // BREAKING CHANGE -> major, feat -> minor, anything else -> patch.
