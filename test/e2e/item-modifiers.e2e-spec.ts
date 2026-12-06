@@ -54,6 +54,11 @@ describe('item modifiers', () => {
   it('adds a modifier with a generated id, updates updatedAt and publishes item.updated [F-items-19]', async () => {
     const response = await addModifier('owner', 'e2e-magic-armor', { type: 'bonus', value: 10 });
     expect(response.status).toBe(201);
+    // A modifier has no address of its own: Location is the item that holds it.
+    expect(response.headers.location).toBe('../e2e-magic-armor');
+    expect(new URL(response.headers.location, 'http://localhost/api/items/v1/items/e2e-magic-armor/modifiers').pathname).toBe(
+      '/api/items/v1/items/e2e-magic-armor',
+    );
     expect(await storedUpdatedAt()).toBeInstanceOf(Date);
     const item = response.body as ItemBody;
     expect(item.modifiers).toHaveLength(1);

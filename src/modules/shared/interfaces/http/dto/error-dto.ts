@@ -1,5 +1,6 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 
+@ApiSchema({ description: 'The body of every error response.' })
 export class ErrorDto {
   @ApiProperty({ description: 'HTTP status code', example: 404 })
   statusCode: number;
@@ -21,7 +22,7 @@ export class ErrorDto {
   })
   message: string | string[];
 
-  @ApiProperty({ description: 'Timestamp', example: '2023-01-01T00:00:00Z' })
+  @ApiProperty({ description: 'When the error happened, as an ISO 8601 date', example: '2023-01-01T00:00:00Z' })
   timestamp: string;
 
   @ApiProperty({ description: 'Request path, without the query string', example: '/v1/items/dagger' })

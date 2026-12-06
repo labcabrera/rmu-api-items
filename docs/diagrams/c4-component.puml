@@ -1,0 +1,44 @@
+@startuml c4-component
+!include <C4/C4_Component>
+
+title rmu-api-items - Components
+
+System_Ext(frontends, "RMU Engine frontends", "Shell and micro frontends.")
+System_Ext(strategic_api, "rmu-api-strategic", "Campaigns, characters and the items they own.")
+System_Ext(core_api, "rmu-api-core", "Realms and who can read and write each of them.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+System_Ext(kafka, "Kafka", "Event broker.")
+
+System_Boundary(items, "rmu-api-items") {
+  Component(rest_api, "REST controllers", "NestJS", "Expose the operations of the OpenAPI contract and validate requests.")
+  Component(security, "Authentication", "Passport JWT", "Validates access tokens.")
+  Component(handlers, "Command and query handlers", "NestJS CQRS", "Run the use cases of each module and check what the caller may do.")
+  Component(domain, "Domain model", "TypeScript", "The item, with the rules of its category, its blocks and its modifiers.")
+  Component(realm_access, "Realm access", "TypeScript", "Keeps for 30 seconds the realms a user reads and writes.")
+  Component(repositories, "Repository adapters", "Mongoose", "Load and save items with a version check, and read the materials and tables.")
+  Component(publisher, "Domain event publisher", "kafkajs", "Publishes the events of the items.")
+  Component(consumer, "Event consumer", "NestJS microservices", "Deletes the items of a deleted realm.")
+  Component(realm_client, "Realm client", "fetch", "Asks rmu-api-core for a realm and for what a user may do in each realm.")
+  ContainerDb(database, "Items database", "MongoDB", "Stores items, materials and tables.")
+}
+
+Rel(frontends, rest_api, "Read and change the catalog, and read the tables", "REST/HTTPS")
+Rel(strategic_api, rest_api, "Reads items, materials and tables", "REST/HTTP")
+Rel(rest_api, security, "Authenticates through")
+Rel(security, keycloak, "Reads the signing keys", "HTTP")
+Rel(rest_api, handlers, "Dispatches commands and queries to")
+Rel(handlers, domain, "Applies the rules of")
+Rel(handlers, realm_access, "Asks what the caller may do through")
+Rel(realm_access, realm_client, "Reads the levels of a user through")
+Rel(handlers, realm_client, "Checks that a realm exists through")
+Rel(handlers, repositories, "Loads and saves through")
+Rel(handlers, publisher, "Publishes events through")
+Rel(repositories, database, "Reads and writes", "MongoDB wire protocol")
+Rel(publisher, kafka, "Publishes item events", "Kafka")
+Rel(kafka, consumer, "Delivers the deletion of a realm of rmu-api-core", "Kafka")
+Rel(consumer, handlers, "Dispatches a command to")
+Rel(realm_client, core_api, "Reads a realm and the realm access of a user", "REST/HTTP")
+Rel(realm_client, keycloak, "Gets its service token", "HTTP")
+
+SHOW_LEGEND()
+@enduml

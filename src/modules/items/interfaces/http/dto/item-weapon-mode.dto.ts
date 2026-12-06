@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsIn, IsNotEmpty, IsNumber, IsOptional, IsString, ValidateNested } from 'class-validator';
 import { ItemWeaponMode } from '../../../domain/value-objects/item-weapon-mode.vo.js';
@@ -8,46 +8,63 @@ import { ATTACK_TYPES, type AttackType } from '../../../domain/value-objects/att
 import type { AttackTable } from '../../../domain/value-objects/attack-table.vo.js';
 import type { FumbleTable } from '../../../domain/value-objects/fumble-table.vo.js';
 
+@ApiSchema({ description: 'A way to attack with a weapon: with one or two hands, with its attack table and ranges.' })
 export class ItemWeaponModeDto {
-  @ApiProperty({ type: String, enum: WEAPON_MODES, description: 'Weapon mode type', example: 'one-hand' })
+  @ApiProperty({ type: String, enum: WEAPON_MODES, description: 'Hands the mode uses', example: 'one-hand' })
   @IsIn(WEAPON_MODES)
   type: WeaponMode;
 
-  @ApiProperty({ description: 'Attack types', required: true, type: String, enum: ATTACK_TYPES, isArray: true, example: ['melee'] })
+  @ApiProperty({
+    description: 'Kinds of attack the mode makes',
+    required: true,
+    type: String,
+    enum: ATTACK_TYPES,
+    isArray: true,
+    example: ['melee'],
+  })
   @IsArray()
   @IsIn(ATTACK_TYPES, { each: true })
   attackTypes: AttackType[];
 
-  @ApiProperty({ type: String, description: 'Attack table', example: 'dagger' })
+  @ApiProperty({ type: String, description: 'Identifier of the attack table of the mode', example: 'dagger' })
   @IsString()
   @IsNotEmpty()
   attackTable: AttackTable;
 
-  @ApiProperty({ type: String, description: 'Fumble table', example: 'dagger' })
+  @ApiProperty({ type: String, description: 'Identifier of the fumble table of the mode', example: 'dagger' })
   @IsString()
   @IsNotEmpty()
   fumbleTable: FumbleTable;
 
-  @ApiProperty({ description: 'Size adjustment', example: 0 })
+  @ApiProperty({ description: 'Adjustment to the size of the attack', example: 0 })
   @IsNumber()
   @IsNotEmpty()
   sizeAdjustment: number;
 
-  @ApiProperty({ description: 'Weapon ranges', required: false, type: [ItemWeaponRangeDto] })
+  @ApiProperty({
+    description: 'Range bands of a ranged or thrown attack, each with its modifier',
+    required: false,
+    type: [ItemWeaponRangeDto],
+  })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ItemWeaponRangeDto)
   ranges: ItemWeaponRangeDto[] | undefined;
 
-  @ApiProperty({ type: String, description: 'Alternative attack table', example: 'dagger', required: false })
+  @ApiProperty({
+    type: String,
+    description: 'Identifier of a second attack table the mode may use instead',
+    example: 'dagger',
+    required: false,
+  })
   @IsOptional()
   @IsString()
   alternativeTable: AttackTable | undefined;
 
   @ApiProperty({
     type: Number,
-    description: 'OB modifier of the mode, such as an improvised weapon penalty (spec 041)',
+    description: 'Modifier to the offensive bonus of the mode, such as the penalty of an improvised weapon',
     required: false,
     example: -30,
   })

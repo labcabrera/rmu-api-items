@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import {
   ArrayMaxSize,
@@ -64,6 +64,7 @@ import {
 } from '../../../domain/value-objects/item-features.vo.js';
 import { ItemMagicDto } from './item-magic.dto.js';
 
+@ApiSchema({ description: 'What a container holds. Each measure is optional.' })
 export class ItemContainerDto {
   @ApiProperty({ type: Number, description: 'Pounds it holds', required: false, example: 20 })
   @IsOptional()
@@ -94,6 +95,7 @@ export class ItemContainerDto {
   }
 }
 
+@ApiSchema({ description: 'A light source.' })
 export class ItemLightDto {
   @ApiProperty({ type: Number, description: 'Radius lit, in feet', required: false, example: 10 })
   @IsOptional()
@@ -112,6 +114,7 @@ export class ItemLightDto {
   }
 }
 
+@ApiSchema({ description: 'What a mount or a vehicle carries and how fast it moves.' })
 export class ItemTransportDto {
   @ApiProperty({ type: Number, description: 'Pounds it carries', required: false, example: 300 })
   @IsOptional()
@@ -130,14 +133,15 @@ export class ItemTransportDto {
   }
 }
 
+@ApiSchema({ description: 'Ammunition: what shoots it and how it changes the attack.' })
 export class ItemAmmunitionDto {
-  @ApiProperty({ type: [String], description: 'Item types that shoot it', example: ['short-bow'] })
+  @ApiProperty({ type: [String], description: 'Identifiers of the items that shoot it', example: ['short-bow'] })
   @IsArray()
   @ArrayMaxSize(50)
   @IsString({ each: true })
   launchers: string[];
 
-  @ApiProperty({ type: Number, description: 'Attack size adjustment', example: 0 })
+  @ApiProperty({ type: Number, description: 'Adjustment to the size of the attack', example: 0 })
   @IsInt()
   sizeAdjustment: number;
 
@@ -146,13 +150,14 @@ export class ItemAmmunitionDto {
   }
 }
 
+@ApiSchema({ description: 'A range of whole numbers, both ends included, rolled when the item is used.' })
 export class ItemRangeDto {
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ description: 'Lowest value', example: 1 })
   @IsInt()
   @Min(0)
   min: number;
 
-  @ApiProperty({ example: 10 })
+  @ApiProperty({ description: 'Highest value', example: 10 })
   @IsInt()
   @Min(0)
   max: number;
@@ -163,8 +168,14 @@ export class ItemRangeDto {
 }
 
 /** Spec 042, decision 2. */
+@ApiSchema({ description: 'A poison. Its own effects beyond these fields are in the description of the item.' })
 export class ItemPoisonDto {
-  @ApiProperty({ type: String, enum: POISON_CATEGORIES, example: 'circulatory' })
+  @ApiProperty({
+    description: 'Category of the poison, which gives its general effects',
+    type: String,
+    enum: POISON_CATEGORIES,
+    example: 'circulatory',
+  })
   @IsIn(POISON_CATEGORIES)
   category: PoisonCategory;
 
@@ -173,16 +184,16 @@ export class ItemPoisonDto {
   @Min(0)
   level: number;
 
-  @ApiProperty({ type: String, enum: POISON_FORMS, example: 'paste' })
+  @ApiProperty({ description: 'How the poison is delivered', type: String, enum: POISON_FORMS, example: 'paste' })
   @IsIn(POISON_FORMS)
   form: PoisonForm;
 
-  @ApiProperty({ type: String, enum: POISON_SEVERITIES, required: false, description: 'Worst severity it can reach' })
+  @ApiProperty({ type: String, enum: POISON_SEVERITIES, required: false, description: 'Worst severity it can reach; extreme when null' })
   @IsOptional()
   @IsIn(POISON_SEVERITIES)
   maxSeverity: PoisonSeverity | null;
 
-  @ApiProperty({ type: ItemRangeDto, required: false, description: 'Hits dealt at once when the RR fails' })
+  @ApiProperty({ type: ItemRangeDto, required: false, description: 'Hits dealt at once when the resistance roll fails' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
@@ -208,8 +219,14 @@ export class ItemPoisonDto {
   }
 }
 
+@ApiSchema({ description: 'An antidote: it stops the poisons of its categories up to its level.' })
 export class ItemAntidoteDto {
-  @ApiProperty({ type: [String], enum: [...POISON_CATEGORIES, 'any'], example: ['nerve'] })
+  @ApiProperty({
+    description: 'Categories of poison it stops; any for all of them',
+    type: [String],
+    enum: [...POISON_CATEGORIES, 'any'],
+    example: ['nerve'],
+  })
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(10)
@@ -221,7 +238,7 @@ export class ItemAntidoteDto {
   @Min(0)
   level: number;
 
-  @ApiProperty({ type: Number, required: false, description: 'Hours after the exposure it still works' })
+  @ApiProperty({ type: Number, required: false, description: 'Hours after the exposure it still works; any time when null' })
   @IsOptional()
   @IsNumber()
   @Min(0)
@@ -234,13 +251,14 @@ export class ItemAntidoteDto {
 
 const KEBAB_KEY = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
+@ApiSchema({ description: 'A range of decimal numbers, both ends included.' })
 export class ItemDecimalRangeDto {
-  @ApiProperty({ example: 7 })
+  @ApiProperty({ description: 'Lowest value', example: 7 })
   @IsNumber()
   @Min(0)
   min: number;
 
-  @ApiProperty({ example: 7.5 })
+  @ApiProperty({ description: 'Highest value', example: 7.5 })
   @IsNumber()
   @Min(0)
   max: number;
@@ -251,28 +269,29 @@ export class ItemDecimalRangeDto {
 }
 
 /** Only what a rule reads; the rest of the effect is in the description (spec 062). */
+@ApiSchema({ description: 'The effects of a herb the game applies by itself. The rest of the effect is in the description of the item.' })
 export class HerbEffectsDto {
-  @ApiProperty({ type: ItemRangeDto, required: false, description: 'Hits restored (dice range)' })
+  @ApiProperty({ type: ItemRangeDto, required: false, description: 'Hits it restores, as a range to roll' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemRangeDto)
   heal: ItemRangeDto | null;
 
-  @ApiProperty({ type: Number, required: false, description: 'Rounds of stun removed (999 = all)', example: 3 })
+  @ApiProperty({ type: Number, required: false, description: 'Rounds of stun it removes; 999 removes all of them', example: 3 })
   @IsOptional()
   @IsInt()
   @Min(0)
   stunRelief: number | null;
 
-  @ApiProperty({ type: [String], enum: HERB_INJURY_KINDS, required: false, description: 'Injury types it treats', example: ['bone'] })
+  @ApiProperty({ type: [String], enum: HERB_INJURY_KINDS, required: false, description: 'Types of injury it treats', example: ['bone'] })
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(10)
   @IsIn(HERB_INJURY_KINDS, { each: true })
   treats: HerbInjuryKind[] | null;
 
-  @ApiProperty({ type: Number, required: false, description: 'Extra bonus to the recovery-time roll', example: 10 })
+  @ApiProperty({ type: Number, required: false, description: 'Bonus to the roll of the recovery time', example: 10 })
   @IsOptional()
   @IsInt()
   recoveryBonus: number | null;
@@ -289,56 +308,62 @@ export class HerbEffectsDto {
 }
 
 /** A herb (spec 062). An antidote herb also has the antidote block. */
+@ApiSchema({ description: 'A herb: where it grows, how it is found and taken, and what it does.' })
 export class ItemHerbDto {
-  @ApiProperty({ type: String, enum: HERB_GROUPS, example: 'general' })
+  @ApiProperty({ description: 'Group of the herb, by what it is used for', type: String, enum: HERB_GROUPS, example: 'general' })
   @IsIn(HERB_GROUPS)
   group: HerbGroup;
 
-  @ApiProperty({ type: [String], enum: BIOMES, description: 'Biome codes (Table 2-3b)', example: ['F', 'D'] })
+  @ApiProperty({ type: [String], enum: BIOMES, description: 'Codes of the biomes it grows in', example: ['F', 'D'] })
   @IsArray()
   @ArrayMaxSize(BIOMES.length)
   @IsIn(BIOMES, { each: true })
   biomes: Biome[];
 
-  @ApiProperty({ description: 'It also grows at high altitude ("/A")', example: false })
+  @ApiProperty({ description: 'Whether it also grows at high altitude', example: false })
   @IsBoolean()
   highAltitude: boolean;
 
-  @ApiProperty({ type: String, enum: DIFFICULTY_CODES, description: 'Difficulty to find it', example: 'h' })
+  @ApiProperty({
+    type: String,
+    enum: DIFFICULTY_CODES,
+    description: 'Difficulty to find it, as a difficulty code from c (casual) to ni (nigh impossible)',
+    example: 'h',
+  })
   @IsIn(DIFFICULTY_CODES)
   find: DifficultyCode;
 
-  @ApiProperty({ description: 'Kebab key of the part of the plant', example: 'leaf' })
+  @ApiProperty({ description: 'Part of the plant, as a kebab-case key', example: 'leaf' })
   @IsString()
   @MaxLength(50)
   @Matches(KEBAB_KEY)
   form: string;
 
-  @ApiProperty({ type: String, enum: HERB_PREPS, example: 'brew' })
+  @ApiProperty({ description: 'How it is prepared or taken', type: String, enum: HERB_PREPS, example: 'brew' })
   @IsIn(HERB_PREPS)
   prep: HerbPrep;
 
-  @ApiProperty({ type: String, required: false, description: 'Season as printed', example: 'Spring' })
+  @ApiProperty({ type: String, required: false, description: 'Season it is found in, as a short text', example: 'Spring' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   season: string | null;
 
-  @ApiProperty({ type: String, enum: HERB_EFFECT_DELAYS, example: 'immediate' })
+  @ApiProperty({ description: 'How long it takes to work', type: String, enum: HERB_EFFECT_DELAYS, example: 'immediate' })
   @IsIn(HERB_EFFECT_DELAYS)
   effectDelay: HerbEffectDelay;
 
-  @ApiProperty({ description: 'False for the mundane herbs', example: true })
+  @ApiProperty({ description: 'Whether it is magical; false for the mundane herbs', example: true })
   @IsBoolean()
   magical: boolean;
 
-  @ApiProperty({ type: Number, required: false, example: 5 })
+  @ApiProperty({ description: 'Addiction factor of the herb; null when it is not addictive', type: Number, required: false, example: 5 })
   @IsOptional()
   @IsInt()
   @Min(0)
   addictionFactor: number | null;
 
-  @ApiProperty({ type: HerbEffectsDto, required: false })
+  @ApiProperty({ description: 'Effects the game applies by itself', type: HerbEffectsDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
@@ -362,8 +387,9 @@ export class ItemHerbDto {
   }
 }
 
+@ApiSchema({ description: 'What an acid does when it splashes.' })
 export class AcidSplashDto {
-  @ApiProperty({ type: String, enum: CRITICAL_SEVERITIES, description: 'Acid critical severity', example: 'A' })
+  @ApiProperty({ type: String, enum: CRITICAL_SEVERITIES, description: 'Severity of the acid critical', example: 'A' })
   @IsIn(CRITICAL_SEVERITIES)
   severity: CriticalSeverity;
 
@@ -372,75 +398,88 @@ export class AcidSplashDto {
   modifier: number;
 }
 
+@ApiSchema({ description: 'What an acid does to what is immersed in it.' })
 export class AcidImmersionDto {
-  @ApiProperty({ description: 'Acid critical severity', example: 'B' })
+  @ApiProperty({ description: 'Severity of the acid critical', example: 'B' })
   @IsString()
   @MaxLength(5)
   severity: string;
 
-  @ApiProperty({ description: 'Criticals each time', example: 2 })
+  @ApiProperty({ description: 'Criticals it deals each time', example: 2 })
   @IsInt()
   @Min(1)
   count: number;
 
-  @ApiProperty({ description: 'Rounds between criticals', example: 1 })
+  @ApiProperty({ description: 'Rounds between one time and the next', example: 1 })
   @IsInt()
   @Min(1)
   everyRounds: number;
 }
 
+@ApiSchema({ description: 'What an acid does when it is swallowed.' })
 export class AcidIngestionDto {
   @ApiProperty({ description: 'Attack level of the resistance roll', example: 5 })
   @IsInt()
   @Min(0)
   level: number;
 
-  @ApiProperty({ description: 'Penalty per step of failure', example: -1 })
+  @ApiProperty({ description: 'Penalty for each step of failure of the resistance roll', example: -1 })
   @IsInt()
   penalty: number;
 
-  @ApiProperty({ description: 'Points of failure per penalty step', example: 3 })
+  @ApiProperty({ description: 'Points of failure that make one step', example: 3 })
   @IsInt()
   @Min(1)
   perFailure: number;
 }
 
 /** An acid (spec 062); holy water only harms undead and demons. */
+@ApiSchema({ description: 'An acid: its strength and what it does by splash, immersion and ingestion.' })
 export class ItemAcidDto {
-  @ApiProperty({ type: String, enum: ACID_STRENGTHS, example: 'mild' })
+  @ApiProperty({ description: 'Strength of the acid', type: String, enum: ACID_STRENGTHS, example: 'mild' })
   @IsIn(ACID_STRENGTHS)
   strength: AcidStrength;
 
-  @ApiProperty({ type: AcidSplashDto, required: false })
+  @ApiProperty({ description: 'Effect of a splash; null when it has none', type: AcidSplashDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => AcidSplashDto)
   splash: AcidSplashDto | null;
 
-  @ApiProperty({ type: AcidImmersionDto, required: false })
+  @ApiProperty({ description: 'Effect of an immersion; null when it has none', type: AcidImmersionDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => AcidImmersionDto)
   immersion: AcidImmersionDto | null;
 
-  @ApiProperty({ type: AcidIngestionDto, required: false })
+  @ApiProperty({ description: 'Effect of swallowing it; null when it has none', type: AcidIngestionDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => AcidIngestionDto)
   ingestion: AcidIngestionDto | null;
 
-  @ApiProperty({ description: 'Breakage modifier', example: 10 })
+  @ApiProperty({ description: 'Modifier to the breakage checks of what it touches', example: 10 })
   @IsInt()
   breakageMod: number;
 
-  @ApiProperty({ type: String, enum: DIFFICULTY_CODES, example: 'm' })
+  @ApiProperty({
+    description: 'Difficulty to make it, as a difficulty code from c (casual) to ni (nigh impossible)',
+    type: String,
+    enum: DIFFICULTY_CODES,
+    example: 'm',
+  })
   @IsIn(DIFFICULTY_CODES)
   craftDifficulty: DifficultyCode;
 
-  @ApiProperty({ type: String, enum: ACID_TARGETS, example: 'any' })
+  @ApiProperty({
+    description: 'What it harms: any target, or only undead, demons or both',
+    type: String,
+    enum: ACID_TARGETS,
+    example: 'any',
+  })
   @IsIn(ACID_TARGETS)
   targets: AcidTarget;
 
@@ -461,21 +500,27 @@ export class ItemAcidDto {
   }
 }
 
+@ApiSchema({ description: 'An intoxicant.' })
 export class ItemIntoxicantDto {
-  @ApiProperty({ type: Number, required: false, example: 10 })
+  @ApiProperty({
+    description: 'Addiction factor of the intoxicant; null when it is not addictive',
+    type: Number,
+    required: false,
+    example: 10,
+  })
   @IsOptional()
   @IsInt()
   @Min(0)
   addictionFactor: number | null;
 
-  @ApiProperty({ type: String, required: false, description: 'Kebab key of its form', example: 'leaf' })
+  @ApiProperty({ type: String, required: false, description: 'Its form, as a kebab-case key', example: 'leaf' })
   @IsOptional()
   @IsString()
   @MaxLength(50)
   @Matches(KEBAB_KEY)
   form: string | null;
 
-  @ApiProperty({ type: String, enum: HERB_PREPS, required: false, example: 'ingest' })
+  @ApiProperty({ description: 'How it is prepared or taken', type: String, enum: HERB_PREPS, required: false, example: 'ingest' })
   @IsOptional()
   @IsIn(HERB_PREPS)
   prep: HerbPrep | null;
@@ -486,27 +531,28 @@ export class ItemIntoxicantDto {
 }
 
 /** Magic affinity of a gem (Table 2-4f). */
+@ApiSchema({ description: 'The magic affinity of a gem.' })
 export class GemMagicDto {
-  @ApiProperty({ type: String, required: false })
+  @ApiProperty({ description: 'Spells the gem has an affinity with, as a text', type: String, required: false })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   spells: string | null;
 
-  @ApiProperty({ type: [String], description: 'Stat keys', example: ['in'] })
+  @ApiProperty({ type: [String], description: 'Keys of the stats the gem has an affinity with', example: ['in'] })
   @IsArray()
   @ArrayMaxSize(10)
   @IsString({ each: true })
   @MaxLength(20, { each: true })
   stats: string[];
 
-  @ApiProperty({ type: String, required: false })
+  @ApiProperty({ description: 'Skills the gem has an affinity with, as a text', type: String, required: false })
   @IsOptional()
   @IsString()
   @MaxLength(500)
   skills: string | null;
 
-  @ApiProperty({ type: String, required: false })
+  @ApiProperty({ description: 'Any other affinity, as a text', type: String, required: false })
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -514,49 +560,50 @@ export class GemMagicDto {
 }
 
 /** A gem (spec 062): its value is per carat, so info.cost is null. */
+@ApiSchema({ description: 'A gem. Its value is per carat, so the item has no cost of its own.' })
 export class ItemGemDto {
-  @ApiProperty({ type: String, enum: GEM_GRADES, example: 'precious' })
+  @ApiProperty({ description: 'Whether the gem is precious or semi-precious', type: String, enum: GEM_GRADES, example: 'precious' })
   @IsIn(GEM_GRADES)
   grade: GemGrade;
 
-  @ApiProperty({ description: 'Kebab key of the mineral, shared by its varieties', example: 'beryl' })
+  @ApiProperty({ description: 'Mineral of the gem, as a kebab-case key shared by its varieties', example: 'beryl' })
   @IsString()
   @MaxLength(50)
   @Matches(KEBAB_KEY)
   mineral: string;
 
-  @ApiProperty({ description: 'Gold per carat', example: 12.5 })
+  @ApiProperty({ description: 'Value of one carat, in gold', example: 12.5 })
   @IsNumber()
   @Min(0)
   valuePerCarat: number;
 
-  @ApiProperty({ type: ItemDecimalRangeDto, required: false })
+  @ApiProperty({ description: 'Range of its hardness', type: ItemDecimalRangeDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemDecimalRangeDto)
   hardness: ItemDecimalRangeDto | null;
 
-  @ApiProperty({ type: ItemDecimalRangeDto, required: false })
+  @ApiProperty({ description: 'Range of its specific gravity', type: ItemDecimalRangeDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemDecimalRangeDto)
   specificGravity: ItemDecimalRangeDto | null;
 
-  @ApiProperty({ type: String, required: false, description: 'Luster code as printed', example: 'V' })
+  @ApiProperty({ type: String, required: false, description: 'Code of its luster', example: 'V' })
   @IsOptional()
   @IsString()
   @MaxLength(10)
   luster: string | null;
 
-  @ApiProperty({ type: Number, required: false, description: 'Carats of a 1 cm sphere', example: 2.5 })
+  @ApiProperty({ type: Number, required: false, description: 'Carats of a sphere of one centimetre', example: 2.5 })
   @IsOptional()
   @IsNumber()
   @Min(0)
   caratsPerCm: number | null;
 
-  @ApiProperty({ type: GemMagicDto, required: false })
+  @ApiProperty({ description: 'Magic affinity of the gem', type: GemMagicDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
@@ -584,37 +631,44 @@ export class ItemGemDto {
   }
 }
 
+@ApiSchema({ description: 'The range of the base value of a type of jewelry.' })
 export class JewelryValueDto {
-  @ApiProperty({ example: 1 })
+  @ApiProperty({ description: 'Lowest base value', example: 1 })
   @IsNumber()
   @Min(0)
   min: number;
 
-  @ApiProperty({ example: 100 })
+  @ApiProperty({ description: 'Highest base value', example: 100 })
   @IsNumber()
   @Min(0)
   max: number;
 
-  @ApiProperty({ type: String, required: false, example: '1d100' })
+  @ApiProperty({ description: 'Dice that roll the value, such as 1d100', type: String, required: false, example: '1d100' })
   @IsOptional()
   @IsString()
   @MaxLength(20)
   dice: string | null;
 
-  @ApiProperty({ description: 'Open-ended upwards ("1-100+")', example: true })
+  @ApiProperty({ description: 'Whether the roll is open-ended upwards', example: true })
   @IsBoolean()
   openEnded: boolean;
 }
 
 /** A jewelry type (spec 062): the base value range before the class factor. */
+@ApiSchema({ description: 'A type of jewelry.' })
 export class ItemJewelryDto {
-  @ApiProperty({ type: JewelryValueDto })
+  @ApiProperty({ description: 'Range of its base value', type: JewelryValueDto })
   @IsObject()
   @ValidateNested()
   @Type(() => JewelryValueDto)
   value: JewelryValueDto;
 
-  @ApiProperty({ type: String, required: false, description: 'Kebab key: finger, ear, neck...', example: 'finger' })
+  @ApiProperty({
+    type: String,
+    required: false,
+    description: 'Where it is worn, as a kebab-case key: finger, ear, neck and others',
+    example: 'finger',
+  })
   @IsOptional()
   @IsString()
   @MaxLength(50)
@@ -630,22 +684,23 @@ export class ItemJewelryDto {
 }
 
 /** An animal for sale (spec 062). */
+@ApiSchema({ description: 'An animal for sale.' })
 export class ItemAnimalDto {
-  @ApiProperty({ type: String, required: false, description: 'The creature of the npcs API, when there is one' })
+  @ApiProperty({ type: String, required: false, description: 'Identifier of its creature in the NPCs API, when there is one' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   npcId: string | null;
 
-  @ApiProperty({ example: false })
+  @ApiProperty({ description: 'Whether the animal is trained', example: false })
   @IsBoolean()
   trained: boolean;
 
-  @ApiProperty({ type: String, enum: ANIMAL_STAGES, example: 'adult' })
+  @ApiProperty({ description: 'Stage of life of the animal', type: String, enum: ANIMAL_STAGES, example: 'adult' })
   @IsIn(ANIMAL_STAGES)
   stage: AnimalStage;
 
-  @ApiProperty({ example: true })
+  @ApiProperty({ description: 'Whether the animal is domesticated', example: true })
   @IsBoolean()
   domesticated: boolean;
 
@@ -655,20 +710,21 @@ export class ItemAnimalDto {
 }
 
 /** A property (spec 062): rent in gold per year. */
+@ApiSchema({ description: 'A property, such as a house or a piece of land.' })
 export class ItemPropertyDto {
-  @ApiProperty({ type: Number, required: false, description: 'Gold per year', example: 10 })
+  @ApiProperty({ type: Number, required: false, description: 'Rent of the property, in gold per year', example: 10 })
   @IsOptional()
   @IsNumber()
   @Min(0)
   rent: number | null;
 
-  @ApiProperty({ type: String, required: false, example: '20x30 ft' })
+  @ApiProperty({ description: 'Size of the property, as a text', type: String, required: false, example: '20x30 ft' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   size: string | null;
 
-  @ApiProperty({ type: String, required: false, example: '2 floors' })
+  @ApiProperty({ description: 'Height of the property, as a text', type: String, required: false, example: '2 floors' })
   @IsOptional()
   @IsString()
   @MaxLength(100)
@@ -680,99 +736,102 @@ export class ItemPropertyDto {
 }
 
 /** The general equipment blocks (workspace spec 041, decision 4): each one optional. */
+@ApiSchema({
+  description: 'What an item does or is besides being carried, as optional blocks. An item has only the blocks that apply to it.',
+})
 export class ItemFeaturesDto {
-  @ApiProperty({ type: ItemContainerDto, required: false })
+  @ApiProperty({ description: 'Data of a container', type: ItemContainerDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemContainerDto)
   container?: ItemContainerDto | null;
 
-  @ApiProperty({ type: ItemLightDto, required: false })
+  @ApiProperty({ description: 'Data of a light source', type: ItemLightDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemLightDto)
   light?: ItemLightDto | null;
 
-  @ApiProperty({ type: ItemTransportDto, required: false })
+  @ApiProperty({ description: 'Data of a mount or a vehicle', type: ItemTransportDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemTransportDto)
   transport?: ItemTransportDto | null;
 
-  @ApiProperty({ type: ItemAmmunitionDto, required: false })
+  @ApiProperty({ description: 'Data of ammunition', type: ItemAmmunitionDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemAmmunitionDto)
   ammunition?: ItemAmmunitionDto | null;
 
-  @ApiProperty({ type: ItemPoisonDto, required: false, description: 'Poison data (spec 042)' })
+  @ApiProperty({ type: ItemPoisonDto, required: false, description: 'Data of a poison' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemPoisonDto)
   poison?: ItemPoisonDto | null;
 
-  @ApiProperty({ type: ItemAntidoteDto, required: false, description: 'Antidote data (spec 042)' })
+  @ApiProperty({ type: ItemAntidoteDto, required: false, description: 'Data of an antidote' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemAntidoteDto)
   antidote?: ItemAntidoteDto | null;
 
-  @ApiProperty({ type: ItemHerbDto, required: false, description: 'Herb data (spec 062)' })
+  @ApiProperty({ type: ItemHerbDto, required: false, description: 'Data of a herb' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemHerbDto)
   herb?: ItemHerbDto | null;
 
-  @ApiProperty({ type: ItemAcidDto, required: false, description: 'Acid data (spec 062)' })
+  @ApiProperty({ type: ItemAcidDto, required: false, description: 'Data of an acid' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemAcidDto)
   acid?: ItemAcidDto | null;
 
-  @ApiProperty({ type: ItemIntoxicantDto, required: false, description: 'Intoxicant data (spec 062)' })
+  @ApiProperty({ type: ItemIntoxicantDto, required: false, description: 'Data of an intoxicant' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemIntoxicantDto)
   intoxicant?: ItemIntoxicantDto | null;
 
-  @ApiProperty({ type: ItemGemDto, required: false, description: 'Gem data (spec 062)' })
+  @ApiProperty({ type: ItemGemDto, required: false, description: 'Data of a gem' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemGemDto)
   gem?: ItemGemDto | null;
 
-  @ApiProperty({ type: ItemJewelryDto, required: false, description: 'Jewelry data (spec 062)' })
+  @ApiProperty({ type: ItemJewelryDto, required: false, description: 'Data of a type of jewelry' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemJewelryDto)
   jewelry?: ItemJewelryDto | null;
 
-  @ApiProperty({ type: ItemAnimalDto, required: false, description: 'Animal data (spec 062)' })
+  @ApiProperty({ type: ItemAnimalDto, required: false, description: 'Data of an animal for sale' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemAnimalDto)
   animal?: ItemAnimalDto | null;
 
-  @ApiProperty({ type: ItemPropertyDto, required: false, description: 'Property data (spec 062)' })
+  @ApiProperty({ type: ItemPropertyDto, required: false, description: 'Data of a property' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemPropertyDto)
   property?: ItemPropertyDto | null;
 
-  @ApiProperty({ type: ItemMagicDto, required: false, description: 'Magic item data, any category (spec 067)' })
+  @ApiProperty({ type: ItemMagicDto, required: false, description: 'Data of a magic item, which an item of any category may have' })
   @IsOptional()
   @IsObject()
   @ValidateNested()
