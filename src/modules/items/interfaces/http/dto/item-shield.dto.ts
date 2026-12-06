@@ -1,7 +1,8 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { IsNumber } from 'class-validator';
 import { ItemShield } from '../../../domain/value-objects/item-shield.vo.js';
 
+@ApiSchema({ description: 'The data of a shield.' })
 export class ItemShieldDto {
   @ApiProperty({ description: 'Defensive bonus of the shield', example: 20 })
   @IsNumber()

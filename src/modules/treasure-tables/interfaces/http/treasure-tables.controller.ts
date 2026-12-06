@@ -20,11 +20,11 @@ export class TreasureTablesController {
     operationId: 'getTreasureTables',
     summary: 'Get the treasure tables',
     description:
-      'The random treasure tables (codes, wealth, art, gear quality, magic items, random weapons, armor and spells), ' +
-      'the random gem tables and the standard magic item pricing. Requires Treasure Law access.',
+      'Returns the random treasure tables (codes, wealth, art, gear quality, magic items, random weapons, armor and ' +
+      'spells), the random gem tables and the standard pricing of the magic items. It needs the rmu-treasure-law group.',
   })
-  @ApiOkResponse({ type: TreasureTablesDto, description: 'Success' })
-  @ApiErrors({ 403: 'The user has no Treasure Law access', 404: 'The treasure tables have not been imported (treasure-tables-not-found)' })
+  @ApiOkResponse({ type: TreasureTablesDto, description: 'The treasure tables' })
+  @ApiErrors({ 403: 'Without the rmu-treasure-law group', 404: 'The treasure tables have not been imported (treasure-tables-not-found)' })
   async getTreasureTables(@CurrentUser() user: AuthenticatedUser): Promise<TreasureTablesDto> {
     const query = new GetTreasureTablesQuery(user.id, user.roles);
     const tables = await this.queryBus.execute<GetTreasureTablesQuery, TreasureTables>(query);
