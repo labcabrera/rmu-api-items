@@ -110,6 +110,8 @@ describe('create', () => {
   it('creates a weapon with an id derived from its name and publishes item.created', async () => {
     const response = await create('owner', weapon('E2E Long Dagger'));
     expect(response.status).toBe(201);
+    // The address of the item, relative to the address of the request: it holds behind the prefix of the gateway.
+    expect(response.headers.location).toBe('items/e2e-long-dagger');
     const item = response.body as ItemBody;
     expect(item).toMatchObject({
       id: 'e2e-long-dagger',

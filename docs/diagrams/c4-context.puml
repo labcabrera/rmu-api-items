@@ -1,0 +1,25 @@
+@startuml c4-context
+!include <C4/C4_Context>
+
+title rmu-api-items - System context
+
+Person(player, "Player or game master", "Uses the RMU Engine web application.")
+System(items, "rmu-api-items", "Item catalog of RMU Engine: items, superior materials, and trading and treasure tables.")
+System_Ext(frontends, "RMU Engine frontends", "Shell and micro frontends.")
+System_Ext(strategic_api, "rmu-api-strategic", "Campaigns, characters and the items they own.")
+System_Ext(core_api, "rmu-api-core", "Realms and who can read and write each of them.")
+System_Ext(keycloak, "Keycloak", "Identity provider of the rmu realm.")
+System_Ext(kafka, "Kafka", "Event broker.")
+System_Ext(mongodb, "MongoDB", "Document database.")
+
+Rel(player, frontends, "Plays with")
+Rel(frontends, items, "Read and change the catalog, and read the tables", "REST/HTTPS")
+Rel(strategic_api, items, "Reads items, materials and tables", "REST/HTTP")
+Rel(items, core_api, "Reads a realm and what a user may do in each realm", "REST/HTTP")
+Rel(items, keycloak, "Reads the signing keys and gets its service token", "HTTP")
+Rel(items, kafka, "Publishes item events", "Kafka")
+Rel(kafka, items, "Delivers the deletion of a realm of rmu-api-core", "Kafka")
+Rel(items, mongodb, "Stores items, materials and tables", "MongoDB wire protocol")
+
+SHOW_LEGEND()
+@enduml

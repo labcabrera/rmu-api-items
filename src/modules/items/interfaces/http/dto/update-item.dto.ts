@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsArray, IsIn, IsInt, IsNotEmpty, IsObject, IsOptional, IsString, Min, ValidateNested } from 'class-validator';
 import { UpdateItemCommand } from '../../../application/cqrs/commands/update-item.command.js';
@@ -15,28 +15,31 @@ import { ENTITY_SOURCES, type EntitySource } from '../../../../shared/domain/ent
  * creation and replace the stored ones whole (F-items-09, F-items-13). rmu-mfe-items sends the whole item it read, with
  * null for the data of the other categories.
  */
+@ApiSchema({
+  description: 'The changes to an item. A field that is missing keeps its value, and an object that is sent replaces the stored one whole.',
+})
 export class UpdateItemDto {
-  @ApiProperty({ type: String, description: 'Item name', required: false })
+  @ApiProperty({ type: String, description: 'New name of the item', required: false })
   @IsOptional()
   @IsString()
   @IsNotEmpty()
   name: string | undefined;
 
-  @ApiProperty({ type: ItemWeaponDto, description: 'Weapon info (weapons only)', required: false })
+  @ApiProperty({ type: ItemWeaponDto, description: 'New weapon data, only for a weapon', required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemWeaponDto)
   weapon: ItemWeaponDto | undefined;
 
-  @ApiProperty({ type: ItemArmorDto, description: 'Armor info (armors only)', required: false })
+  @ApiProperty({ type: ItemArmorDto, description: 'New armor data, only for an armor', required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemArmorDto)
   armor: ItemArmorDto | undefined;
 
-  @ApiProperty({ type: ItemShieldDto, description: 'Shield info (shields only)', required: false })
+  @ApiProperty({ type: ItemShieldDto, description: 'New shield data, only for a shield', required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
@@ -45,7 +48,7 @@ export class UpdateItemDto {
 
   @ApiProperty({
     type: ItemFeaturesDto,
-    description: 'Container, light, transport or ammunition info (spec 041); null removes them',
+    description: 'New data of what the item does or is, by block; null removes it',
     required: false,
   })
   @IsOptional()
@@ -54,31 +57,39 @@ export class UpdateItemDto {
   @Type(() => ItemFeaturesDto)
   features: ItemFeaturesDto | null | undefined;
 
-  @ApiProperty({ type: ItemInfoDto, description: 'Generic item information', required: false })
+  @ApiProperty({ type: ItemInfoDto, description: 'New general data: cost, size, weight and rarity', required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemInfoDto)
   info: ItemInfoDto | undefined;
 
-  @ApiProperty({ description: 'Item modifiers', required: false, type: [ItemModifierDto] })
+  @ApiProperty({ description: 'New list of modifiers, which replaces the stored one', required: false, type: [ItemModifierDto] })
   @IsOptional()
   @IsArray()
   @ValidateNested({ each: true })
   @Type(() => ItemModifierDto)
   modifiers: ItemModifierDto[] | undefined;
 
-  @ApiProperty({ type: String, description: 'Item description', example: 'Some description.' })
+  @ApiProperty({ type: String, description: 'New free text that describes the item', example: 'Some description.' })
   @IsString()
   @IsOptional()
   description: string | undefined;
 
-  @ApiProperty({ type: String, description: 'Image URL for the item', example: 'https://example.com/image.png', required: false })
+  @ApiProperty({
+    type: String,
+    description: 'New address of the image of the item',
+    example: 'https://example.com/image.png',
+    required: false,
+  })
   @IsString()
   @IsOptional()
   imageUrl: string | undefined;
 
-  @ApiPropertyOptional({ description: 'Version the client read (from the GET); a different stored version is a 409', example: 3 })
+  @ApiPropertyOptional({
+    description: 'Version the client read; when the stored one is different the change is rejected with 409',
+    example: 3,
+  })
   @IsInt()
   @Min(0)
   @IsOptional()
@@ -86,7 +97,7 @@ export class UpdateItemDto {
 
   @ApiPropertyOptional({
     enum: ENTITY_SOURCES,
-    description: 'New source: only an admin may send system; the owner does not change (spec 063)',
+    description: 'New source of the item; only an administrator may send system',
     example: 'user',
   })
   @IsOptional()

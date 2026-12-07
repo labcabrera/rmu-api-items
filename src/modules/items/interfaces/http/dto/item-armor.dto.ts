@@ -1,41 +1,47 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { ArrayMaxSize, IsArray, IsIn, IsNumber, IsOptional } from 'class-validator';
 import { ARMOR_SLOTS, type ArmorSlot } from '../../../domain/value-objects/armor-slot.vo.js';
 import { DIFFICULTY_CODES, type DifficultyCode } from '../../../domain/value-objects/difficulty-code.vo.js';
 import type { ItemArmor } from '../../../domain/value-objects/item-armor.vo.js';
 import { ARMOR_CLASSES, type ArmorClass } from '../../../domain/value-objects/item-features.vo.js';
 
+@ApiSchema({ description: 'The data of an armor: where it is worn, how it protects and what it costs to wear.' })
 export class ItemArmorDto {
-  @ApiProperty({ description: 'Armor slot', type: String, enum: ARMOR_SLOTS, example: 'body' })
+  @ApiProperty({ description: 'Part of the body the armor is worn on', type: String, enum: ARMOR_SLOTS, example: 'body' })
   @IsIn(ARMOR_SLOTS)
   slot: ArmorSlot;
 
-  @ApiProperty({ description: 'Armor type', type: Number, example: 5 })
+  @ApiProperty({ description: 'Armor type, the number the attack tables are read with', type: Number, example: 5 })
   @IsNumber()
   at: number;
 
-  @ApiProperty({ description: 'Encumbrance', type: Number, example: 10 })
+  @ApiProperty({ description: 'Weight of the armor as a percent of the weight of who wears it', type: Number, example: 10 })
   @IsNumber()
   enc: number;
 
-  @ApiProperty({ description: 'Maneuver penalty', type: Number, example: -10 })
+  @ApiProperty({ description: 'Penalty to the maneuvers while wearing the armor', type: Number, example: -10 })
   @IsNumber()
   maneuverPenalty: number;
 
-  @ApiProperty({ description: 'Ranged penalty', type: Number, example: 0 })
+  @ApiProperty({ description: 'Penalty to the ranged attacks while wearing the armor', type: Number, example: 0 })
   @IsNumber()
   rangedPenalty: number;
 
-  @ApiProperty({ description: 'Perception penalty', type: Number, example: 0 })
+  @ApiProperty({ description: 'Penalty to perception while wearing the armor', type: Number, example: 0 })
   @IsNumber()
   perceptionPenalty: number;
 
-  @ApiProperty({ description: 'Base difficulty of the maneuvers in the armor', type: String, enum: DIFFICULTY_CODES, example: 'm' })
+  @ApiProperty({
+    description: 'Base difficulty of the maneuvers in the armor, as a difficulty code from c (casual) to ni (nigh impossible)',
+    type: String,
+    enum: DIFFICULTY_CODES,
+    example: 'm',
+  })
   @IsIn(DIFFICULTY_CODES)
   baseDifficulty: DifficultyCode;
 
   @ApiProperty({
-    description: 'Slots it covers, its slot among them (a full suit covers all four)',
+    description: 'Parts of the body it covers, its slot among them; only its slot when missing',
     type: String,
     enum: ARMOR_SLOTS,
     isArray: true,
@@ -49,7 +55,7 @@ export class ItemArmorDto {
   coverage?: ArmorSlot[] | null;
 
   @ApiProperty({
-    description: 'Light, medium or heavy helmet, vambraces or greaves',
+    description: 'Weight class of a helmet, vambraces or greaves',
     type: String,
     enum: ARMOR_CLASSES,
     required: false,

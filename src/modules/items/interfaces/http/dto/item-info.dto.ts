@@ -1,4 +1,4 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiSchema } from '@nestjs/swagger';
 import { Type } from 'class-transformer';
 import { IsNumber, IsObject, IsOptional, IsBoolean, IsIn, IsInt, Min, ValidateNested } from 'class-validator';
 import type { ItemCost } from '../../../domain/value-objects/item-cost.vo.js';
@@ -9,18 +9,19 @@ import { ITEM_RARITIES, type ItemRarity } from '../../../domain/value-objects/it
  * The cost range. Each bound is optional: the item form of rmu-mfe-items sends the bounds the user filled in (spec 021,
  * decision 6).
  */
+@ApiSchema({ description: 'The range of the cost of an item, in gold. Each bound is optional.' })
 export class ItemCostDto {
-  @ApiProperty({ type: Number, required: false, example: 1 })
+  @ApiProperty({ description: 'Lowest cost, in gold', type: Number, required: false, example: 1 })
   @IsOptional()
   @IsNumber()
   min: number;
 
-  @ApiProperty({ type: Number, required: false, example: 2 })
+  @ApiProperty({ description: 'Usual cost, in gold', type: Number, required: false, example: 2 })
   @IsOptional()
   @IsNumber()
   average: number;
 
-  @ApiProperty({ type: Number, required: false, example: 3 })
+  @ApiProperty({ description: 'Highest cost, in gold', type: Number, required: false, example: 3 })
   @IsOptional()
   @IsNumber()
   max: number;
@@ -34,46 +35,51 @@ export class ItemCostDto {
   }
 }
 
+@ApiSchema({ description: 'The general data of an item, whatever its category.' })
 export class ItemInfoDto {
-  @ApiProperty({ type: ItemCostDto, required: false })
+  @ApiProperty({ description: 'Range of the cost of the item; null when it has no fixed cost', type: ItemCostDto, required: false })
   @IsOptional()
   @IsObject()
   @ValidateNested()
   @Type(() => ItemCostDto)
   cost: ItemCostDto | null;
 
+  @ApiProperty({ description: 'Length of the item, in feet', type: Number, required: false })
   @IsOptional()
   @IsNumber()
   length: number | null;
 
+  @ApiProperty({ description: 'Weight of the item, in pounds', type: Number, required: false })
   @IsOptional()
   @IsNumber()
   weight: number | null;
 
+  @ApiProperty({ description: 'Strength of the item, which its breakage checks use', type: Number, required: false })
   @IsOptional()
   @IsNumber()
   strength: number | null;
 
+  @ApiProperty({ description: 'Hours of work to make the item', type: Number, required: false })
   @IsOptional()
   @IsNumber()
   productionHours: number | null;
 
   // stackable, rarity and unique are required by the stored item: without them the write failed with a 500.
-  @ApiProperty({ type: Boolean, example: false })
+  @ApiProperty({ description: 'Whether several units are carried as one stack', type: Boolean, example: false })
   @IsBoolean()
   stackable: boolean;
 
-  @ApiProperty({ type: String, enum: ITEM_RARITIES, example: 'common' })
+  @ApiProperty({ description: 'How hard the item is to find', type: String, enum: ITEM_RARITIES, example: 'common' })
   @IsIn(ITEM_RARITIES)
   rarity: ItemRarity;
 
-  @ApiProperty({ type: Boolean, example: false })
+  @ApiProperty({ description: 'Whether the item is one of a kind', type: Boolean, example: false })
   @IsBoolean()
   unique: boolean;
 
   @ApiProperty({
     type: Number,
-    description: 'Units of the lot the book sells; cost and weight are per unit (spec 041)',
+    description: 'Units of the lot the item is sold in, such as 20 arrows; the cost and the weight are per unit',
     required: false,
     example: 20,
   })

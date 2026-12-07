@@ -1,0 +1,2520 @@
+openapi: 3.1.0
+paths:
+  /v1/items/{id}:
+    get:
+      description: Returns an item with what the caller can do with it. An item of a realm is read by who reads the realm, and an item of the global catalog by every user.
+      operationId: findItemById
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the item
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: The caller does not read the realm of the item
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get an item
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+    patch:
+      description: Changes the fields sent and keeps the rest. A nested object that is sent replaces the stored one whole. A request that changes nothing stores nothing.
+      operationId: updateItem
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the item
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateItemDto"
+      responses:
+        "200":
+          description: The item after the change
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDto"
+        "400":
+          description: Bad request, invalid data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without write on the realm of the item, without rmu-admin on an item of the global catalog, or a system item without rmu-admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: The item changed since the version sent (version-conflict)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Update an item
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+    delete:
+      description: Deletes an item of a realm the caller writes or, for an administrator, any item.
+      operationId: deleteItem
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the item
+          schema:
+            type: string
+      responses:
+        "204":
+          description: The item was deleted
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without write on the realm of the item, without rmu-admin on an item of the global catalog, or a system item without rmu-admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Delete an item
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/items:
+    get:
+      description: "Returns a page of the items the caller reads: the global catalog and the items of the realms they read. An administrator gets every item. The page takes up to 1000 items."
+      operationId: findItems
+      parameters:
+        - name: q
+          required: false
+          in: query
+          description: RSQL expression that filters the result; everything when missing
+          schema:
+            type: string
+            examples:
+              - name=re=lord
+        - name: page
+          required: true
+          in: query
+          description: Number of the page, from 0
+          schema:
+            minimum: 0
+            default: 0
+            type: number
+            examples:
+              - 0
+        - name: size
+          required: true
+          in: query
+          description: Items per page
+          schema:
+            minimum: 1
+            maximum: 1000
+            default: 10
+            type: number
+            examples:
+              - 10
+      responses:
+        "200":
+          description: The page of items that match the search
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemPageDto"
+        "400":
+          description: Invalid RSQL query
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm access
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Search items
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+    post:
+      description: Creates an item in a realm the caller writes or, for an administrator, in the global catalog. The identifier of the item is its name in lower case with dashes, and it is unique in the whole catalog.
+      operationId: createItem
+      parameters: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateItemDto"
+      responses:
+        "201":
+          description: The item created
+          headers:
+            Location:
+              description: Address of what was created, as a reference relative to the address of the request
+              schema:
+                type: string
+                examples:
+                  - items/dagger
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDto"
+        "400":
+          description: Invalid data, a realm that does not exist, or a realm the user does not read (realm-not-readable)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without rmu-user or rmu-admin, system source without rmu-admin (system-entity-admin-only), no realm without rmu-admin (global-entity-admin-only), or a realm the user only reads (realm-not-writable)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "409":
+          description: An item with the same identifier already exists (duplicate-key)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "502":
+          description: Core did not answer the realm check
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "504":
+          description: Core did not answer the realm check in time
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Create an item
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/items/{id}/modifiers:
+    post:
+      description: Adds a modifier to the item and gives it an identifier. The target and the value must follow what the type of the modifier requires or forbids.
+      operationId: addItemModifier
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the item
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddItemModifierDto"
+      responses:
+        "201":
+          description: The item with the new modifier
+          headers:
+            Location:
+              description: Address of what was created, as a reference relative to the address of the request
+              schema:
+                type: string
+                examples:
+                  - items/dagger
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDto"
+        "400":
+          description: Bad request, invalid data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without write on the realm of the item, without rmu-admin on an item of the global catalog, or a system item without rmu-admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Item not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Add a modifier to an item
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/items/{id}/modifiers/{modifierId}:
+    delete:
+      description: Removes one modifier of the item by its identifier and returns the item.
+      operationId: removeItemModifier
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the item
+          schema:
+            type: string
+        - name: modifierId
+          required: true
+          in: path
+          description: Identifier of the modifier inside the item
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The item without the modifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ItemDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without write on the realm of the item, without rmu-admin on an item of the global catalog, or a system item without rmu-admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Item or modifier not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Remove a modifier from an item
+      tags:
+        - Items
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/item-modifiers/options:
+    get:
+      description: "Returns, for each type of item modifier, whether its value, its target and its specialization are required, optional or forbidden. It is public: it needs no token."
+      operationId: getItemModifierOptions
+      parameters: []
+      responses:
+        "200":
+          description: The options of every type of modifier
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ItemModifierOptionDto"
+      summary: List what each modifier type needs
+      tags:
+        - Item modifiers
+  /v1/materials:
+    get:
+      description: Returns every superior material with its durability, workability, bonus and cost, to craft items with it. It needs the rmu-core-law group.
+      operationId: getMaterials
+      parameters: []
+      responses:
+        "200":
+          description: Every superior material
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/MaterialDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without the rmu-core-law group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: List the superior materials
+      tags:
+        - Materials
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/materials/{id}:
+    get:
+      description: Returns one superior material by its identifier. It needs the rmu-core-law group.
+      operationId: getMaterial
+      parameters:
+        - name: id
+          required: true
+          in: path
+          description: Identifier of the material
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The material
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaterialDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without the rmu-core-law group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: Material not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get a superior material
+      tags:
+        - Materials
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/trading-tables:
+    get:
+      description: Returns the negotiation table (the percent of the expected price by total, buying and selling), the market conditions that change the expected price, and the taxes and tolls. It needs the rmu-core-law group.
+      operationId: getTradingTables
+      parameters: []
+      responses:
+        "200":
+          description: The trading tables
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TradingTablesDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without the rmu-core-law group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The trading tables have not been imported
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the trading tables
+      tags:
+        - Trading tables
+      security:
+        - oauth2: []
+          access-token: []
+  /v1/treasure-tables:
+    get:
+      description: Returns the random treasure tables (codes, wealth, art, gear quality, magic items, random weapons, armor and spells), the random gem tables and the standard pricing of the magic items. It needs the rmu-treasure-law group.
+      operationId: getTreasureTables
+      parameters: []
+      responses:
+        "200":
+          description: The treasure tables
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TreasureTablesDto"
+        "401":
+          description: Invalid or missing authentication token
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "403":
+          description: Without the rmu-treasure-law group
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+        "404":
+          description: The treasure tables have not been imported (treasure-tables-not-found)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorDto"
+      summary: Get the treasure tables
+      tags:
+        - Treasure tables
+      security:
+        - oauth2: []
+          access-token: []
+info:
+  title: RMU Items API
+  description: |-
+    The Items API holds the item catalog of RMU Engine: the weapons, armor, shields and other goods a character can own,
+    with what the game needs from each one. RMU Engine is an online assistant for the Rolemaster Unified role-playing
+    game: a fan project, not affiliated with Iron Crown Enterprises.
+
+    ## What it offers
+
+    - **Items**: the catalog. An item has a category, its cost, weight and other general data, the data of its category
+      (weapon, armor or shield), its magic and material features, and the modifiers it gives to who carries it.
+    - **Item modifiers**: what each type of modifier needs, so a client can build the form to add one.
+    - **Materials**: the superior materials an item can be made of.
+    - **Trading tables**: the reference tables to buy and sell goods.
+    - **Treasure tables**: the reference tables to generate a random treasure.
+
+    The realms belong to the Core API, which this one asks who can read and write each of them.
+
+    ## Access
+
+    Every operation needs an access token of the RMU realm of Keycloak, except `GET /v1/item-modifiers/options`, which
+    is public. An item without a realm is part of the global catalog: every user reads it and only administrators
+    (`rmu-admin`) change it. An item of a realm follows the realm: who reads the realm reads the item, and who writes the
+    realm creates, changes and deletes its items. Items that come from the rulebooks (`entitySource: system`) are
+    changed only by administrators. The materials and the trading tables need the `rmu-core-law` group, and the treasure
+    tables the `rmu-treasure-law` group.
+
+    ## Conventions
+
+    - **Search**: the item collection takes `q`, an RSQL expression (`==`, `!=`, `<`, `<=`, `>`, `>=`, `=in=`,
+      `=out=`, `=re=` for a case-insensitive contains; `;` is and, `,` is or).
+    - **Paging**: `page` and `size`, up to 1000 items, as the clients load the catalog in large pages.
+    - **Errors**: `{ statusCode, error, code, message, timestamp, path }`. `code` is stable and meant for clients.
+    - **Concurrent changes**: an item carries a `version`. A `PATCH` may send the one it read, and gets 409
+      `version-conflict` when the item has changed since.
+    - **Request limit**: requests are limited per client address, and answer 429 with `Retry-After` beyond the limit.
+  version: 1.0.0
+  contact:
+    name: RMU Engine (Luis Cabrera)
+    url: https://github.com/labcabrera/rmu-api-items/issues
+  license:
+    name: GPL-3.0
+    url: https://www.gnu.org/licenses/gpl-3.0.html
+  x-api-id: rmu-api-items-v1
+  x-audience: internal
+  x-owner-team: rmu-engine
+  x-lifecycle: beta
+tags:
+  - name: Items
+    description: "The item catalog: weapons, armor, shields and other goods, and the modifiers each item gives."
+  - name: Item modifiers
+    description: What each type of item modifier needs.
+  - name: Materials
+    description: Superior materials an item can be made of.
+  - name: Trading tables
+    description: Reference tables to buy and sell goods.
+  - name: Treasure tables
+    description: Reference tables to generate a random treasure.
+servers:
+  - url: http://localhost/api/items
+    description: Local gateway of rmu-platform
+  - url: http://localhost:3006
+    description: Service started on the host
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/auth
+          tokenUrl: http://localhost/sso/realms/rmu/protocol/openid-connect/token
+          scopes:
+            read: Read
+            write: Write
+    access-token:
+      scheme: bearer
+      bearerFormat: JWT
+      type: http
+  schemas:
+    ItemContainerDto:
+      type: object
+      properties:
+        weight:
+          type: number
+          description: Pounds it holds
+          example: 20
+        volume:
+          type: number
+          description: Cubic feet it holds
+          example: 1
+        liquid:
+          type: number
+          description: Gallons it holds
+          example: 3
+        units:
+          type: number
+          description: Units it holds (arrows, weapons)
+          example: 20
+      description: What a container holds. Each measure is optional.
+    ItemLightDto:
+      type: object
+      properties:
+        radius:
+          type: number
+          description: Radius lit, in feet
+          example: 10
+        durationHours:
+          type: number
+          description: Hours of light of each load
+          example: 2
+      description: A light source.
+    ItemTransportDto:
+      type: object
+      properties:
+        capacity:
+          type: number
+          description: Pounds it carries
+          example: 300
+        speed:
+          type: number
+          description: Feet per round
+          example: 20
+      description: What a mount or a vehicle carries and how fast it moves.
+    ItemAmmunitionDto:
+      type: object
+      properties:
+        launchers:
+          description: Identifiers of the items that shoot it
+          example:
+            - short-bow
+          type: array
+          items:
+            type: string
+        sizeAdjustment:
+          type: number
+          description: Adjustment to the size of the attack
+          example: 0
+      description: "Ammunition: what shoots it and how it changes the attack."
+      required:
+        - launchers
+        - sizeAdjustment
+    ItemRangeDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest value
+          example: 1
+        max:
+          type: number
+          description: Highest value
+          example: 10
+      description: A range of whole numbers, both ends included, rolled when the item is used.
+      required:
+        - min
+        - max
+    ItemPoisonDto:
+      type: object
+      properties:
+        category:
+          type: string
+          description: Category of the poison, which gives its general effects
+          enum:
+            - circulatory
+            - conversion
+            - muscle
+            - nerve
+            - paralytic
+            - reduction
+            - respiratory
+            - irritant
+          example: circulatory
+        level:
+          type: number
+          description: Attack level of the resistance roll
+          example: 5
+        form:
+          type: string
+          description: How the poison is delivered
+          enum:
+            - liquid
+            - paste
+            - powder
+            - ingest
+            - gas
+          example: paste
+        maxSeverity:
+          type: string
+          enum:
+            - mild
+            - moderate
+            - severe
+            - extreme
+          description: Worst severity it can reach; extreme when null
+        immediateHits:
+          description: Hits dealt at once when the resistance roll fails
+          allOf:
+            - $ref: "#/components/schemas/ItemRangeDto"
+        onsetRounds:
+          description: Rounds until its first effects
+          allOf:
+            - $ref: "#/components/schemas/ItemRangeDto"
+      description: A poison. Its own effects beyond these fields are in the description of the item.
+      required:
+        - category
+        - level
+        - form
+    ItemAntidoteDto:
+      type: object
+      properties:
+        categories:
+          type: array
+          description: Categories of poison it stops; any for all of them
+          example:
+            - nerve
+          items:
+            type: string
+            enum:
+              - circulatory
+              - conversion
+              - muscle
+              - nerve
+              - paralytic
+              - reduction
+              - respiratory
+              - irritant
+              - any
+        level:
+          type: number
+          description: Highest poison level it stops
+          example: 4
+        withinHours:
+          type: number
+          description: Hours after the exposure it still works; any time when null
+      description: "An antidote: it stops the poisons of its categories up to its level."
+      required:
+        - categories
+        - level
+    HerbEffectsDto:
+      type: object
+      properties:
+        heal:
+          description: Hits it restores, as a range to roll
+          allOf:
+            - $ref: "#/components/schemas/ItemRangeDto"
+        stunRelief:
+          type: number
+          description: Rounds of stun it removes; 999 removes all of them
+          example: 3
+        treats:
+          type: array
+          description: Types of injury it treats
+          example:
+            - bone
+          items:
+            type: string
+            enum:
+              - bone
+              - cut-burn
+              - muscle-tendon
+              - organ
+              - poison-disease
+              - skin-tissue
+              - unknown
+              - any
+        recoveryBonus:
+          type: number
+          description: Bonus to the roll of the recovery time
+          example: 10
+      description: The effects of a herb the game applies by itself. The rest of the effect is in the description of the item.
+    ItemHerbDto:
+      type: object
+      properties:
+        group:
+          type: string
+          description: Group of the herb, by what it is used for
+          enum:
+            - antidote
+            - general
+            - injury
+            - life
+            - minor-healing
+            - alteration
+            - stun
+          example: general
+        biomes:
+          type: array
+          description: Codes of the biomes it grows in
+          example:
+            - F
+            - D
+          items:
+            type: string
+            enum:
+              - A
+              - O
+              - U
+              - I
+              - T
+              - B
+              - X
+              - P
+              - F
+              - D
+              - S
+              - J
+        highAltitude:
+          type: boolean
+          description: Whether it also grows at high altitude
+          example: false
+        find:
+          type: string
+          enum:
+            - c
+            - s
+            - r
+            - e
+            - l
+            - m
+            - h
+            - vh
+            - xh
+            - sf
+            - a
+            - ni
+          description: Difficulty to find it, as a difficulty code from c (casual) to ni (nigh impossible)
+          example: h
+        form:
+          type: string
+          description: Part of the plant, as a kebab-case key
+          example: leaf
+        prep:
+          type: string
+          description: How it is prepared or taken
+          enum:
+            - apply
+            - brew
+            - ingest
+            - liquid
+            - paste
+            - powder
+          example: brew
+        season:
+          type: string
+          description: Season it is found in, as a short text
+          example: Spring
+        effectDelay:
+          type: string
+          description: How long it takes to work
+          enum:
+            - immediate
+            - rounds
+            - minutes
+          example: immediate
+        magical:
+          type: boolean
+          description: Whether it is magical; false for the mundane herbs
+          example: true
+        addictionFactor:
+          type: number
+          description: Addiction factor of the herb; null when it is not addictive
+          example: 5
+        effects:
+          description: Effects the game applies by itself
+          allOf:
+            - $ref: "#/components/schemas/HerbEffectsDto"
+      description: "A herb: where it grows, how it is found and taken, and what it does."
+      required:
+        - group
+        - biomes
+        - highAltitude
+        - find
+        - form
+        - prep
+        - effectDelay
+        - magical
+    AcidSplashDto:
+      type: object
+      properties:
+        severity:
+          type: string
+          enum:
+            - A
+            - B
+            - C
+            - D
+            - E
+          description: Severity of the acid critical
+          example: A
+        modifier:
+          type: number
+          description: Modifier of the critical roll
+          example: -50
+      description: What an acid does when it splashes.
+      required:
+        - severity
+        - modifier
+    AcidImmersionDto:
+      type: object
+      properties:
+        severity:
+          type: string
+          description: Severity of the acid critical
+          example: B
+        count:
+          type: number
+          description: Criticals it deals each time
+          example: 2
+        everyRounds:
+          type: number
+          description: Rounds between one time and the next
+          example: 1
+      description: What an acid does to what is immersed in it.
+      required:
+        - severity
+        - count
+        - everyRounds
+    AcidIngestionDto:
+      type: object
+      properties:
+        level:
+          type: number
+          description: Attack level of the resistance roll
+          example: 5
+        penalty:
+          type: number
+          description: Penalty for each step of failure of the resistance roll
+          example: -1
+        perFailure:
+          type: number
+          description: Points of failure that make one step
+          example: 3
+      description: What an acid does when it is swallowed.
+      required:
+        - level
+        - penalty
+        - perFailure
+    ItemAcidDto:
+      type: object
+      properties:
+        strength:
+          type: string
+          description: Strength of the acid
+          enum:
+            - extremely-weak
+            - very-weak
+            - weak
+            - mild
+            - strong
+            - very-strong
+            - extremely-strong
+          example: mild
+        splash:
+          description: Effect of a splash; null when it has none
+          allOf:
+            - $ref: "#/components/schemas/AcidSplashDto"
+        immersion:
+          description: Effect of an immersion; null when it has none
+          allOf:
+            - $ref: "#/components/schemas/AcidImmersionDto"
+        ingestion:
+          description: Effect of swallowing it; null when it has none
+          allOf:
+            - $ref: "#/components/schemas/AcidIngestionDto"
+        breakageMod:
+          type: number
+          description: Modifier to the breakage checks of what it touches
+          example: 10
+        craftDifficulty:
+          type: string
+          description: Difficulty to make it, as a difficulty code from c (casual) to ni (nigh impossible)
+          enum:
+            - c
+            - s
+            - r
+            - e
+            - l
+            - m
+            - h
+            - vh
+            - xh
+            - sf
+            - a
+            - ni
+          example: m
+        targets:
+          type: string
+          description: "What it harms: any target, or only undead, demons or both"
+          enum:
+            - any
+            - undead-demon
+            - undead
+            - demon
+          example: any
+      description: "An acid: its strength and what it does by splash, immersion and ingestion."
+      required:
+        - strength
+        - breakageMod
+        - craftDifficulty
+        - targets
+    ItemIntoxicantDto:
+      type: object
+      properties:
+        addictionFactor:
+          type: number
+          description: Addiction factor of the intoxicant; null when it is not addictive
+          example: 10
+        form:
+          type: string
+          description: Its form, as a kebab-case key
+          example: leaf
+        prep:
+          type: string
+          description: How it is prepared or taken
+          enum:
+            - apply
+            - brew
+            - ingest
+            - liquid
+            - paste
+            - powder
+          example: ingest
+      description: An intoxicant.
+    ItemDecimalRangeDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest value
+          example: 7
+        max:
+          type: number
+          description: Highest value
+          example: 7.5
+      description: A range of decimal numbers, both ends included.
+      required:
+        - min
+        - max
+    GemMagicDto:
+      type: object
+      properties:
+        spells:
+          type: string
+          description: Spells the gem has an affinity with, as a text
+        stats:
+          description: Keys of the stats the gem has an affinity with
+          example:
+            - in
+          type: array
+          items:
+            type: string
+        skills:
+          type: string
+          description: Skills the gem has an affinity with, as a text
+        other:
+          type: string
+          description: Any other affinity, as a text
+      description: The magic affinity of a gem.
+      required:
+        - stats
+    ItemGemDto:
+      type: object
+      properties:
+        grade:
+          type: string
+          description: Whether the gem is precious or semi-precious
+          enum:
+            - precious
+            - semi-precious
+          example: precious
+        mineral:
+          type: string
+          description: Mineral of the gem, as a kebab-case key shared by its varieties
+          example: beryl
+        valuePerCarat:
+          type: number
+          description: Value of one carat, in gold
+          example: 12.5
+        hardness:
+          description: Range of its hardness
+          allOf:
+            - $ref: "#/components/schemas/ItemDecimalRangeDto"
+        specificGravity:
+          description: Range of its specific gravity
+          allOf:
+            - $ref: "#/components/schemas/ItemDecimalRangeDto"
+        luster:
+          type: string
+          description: Code of its luster
+          example: V
+        caratsPerCm:
+          type: number
+          description: Carats of a sphere of one centimetre
+          example: 2.5
+        magic:
+          description: Magic affinity of the gem
+          allOf:
+            - $ref: "#/components/schemas/GemMagicDto"
+      description: A gem. Its value is per carat, so the item has no cost of its own.
+      required:
+        - grade
+        - mineral
+        - valuePerCarat
+    JewelryValueDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest base value
+          example: 1
+        max:
+          type: number
+          description: Highest base value
+          example: 100
+        dice:
+          type: string
+          description: Dice that roll the value, such as 1d100
+          example: 1d100
+        openEnded:
+          type: boolean
+          description: Whether the roll is open-ended upwards
+          example: true
+      description: The range of the base value of a type of jewelry.
+      required:
+        - min
+        - max
+        - openEnded
+    ItemJewelryDto:
+      type: object
+      properties:
+        value:
+          description: Range of its base value
+          allOf:
+            - $ref: "#/components/schemas/JewelryValueDto"
+        slot:
+          type: string
+          description: "Where it is worn, as a kebab-case key: finger, ear, neck and others"
+          example: finger
+      description: A type of jewelry.
+      required:
+        - value
+    ItemAnimalDto:
+      type: object
+      properties:
+        npcId:
+          type: string
+          description: Identifier of its creature in the NPCs API, when there is one
+        trained:
+          type: boolean
+          description: Whether the animal is trained
+          example: false
+        stage:
+          type: string
+          description: Stage of life of the animal
+          enum:
+            - adult
+            - young
+            - egg
+          example: adult
+        domesticated:
+          type: boolean
+          description: Whether the animal is domesticated
+          example: true
+      description: An animal for sale.
+      required:
+        - trained
+        - stage
+        - domesticated
+    ItemPropertyDto:
+      type: object
+      properties:
+        rent:
+          type: number
+          description: Rent of the property, in gold per year
+          example: 10
+        size:
+          type: string
+          description: Size of the property, as a text
+          example: 20x30 ft
+        height:
+          type: string
+          description: Height of the property, as a text
+          example: 2 floors
+      description: A property, such as a house or a piece of land.
+    MagicItemBonusDto:
+      type: object
+      properties:
+        kind:
+          type: string
+          description: "What the bonus applies to: the offensive or defensive bonus, a skill, a stat, a resistance roll, the power points and others"
+          enum:
+            - ob
+            - db
+            - shield
+            - skill
+            - rr
+            - stat
+            - spell-adder
+            - pp-multiplier
+            - pp-adder
+            - armor-penalty
+          example: ob
+        value:
+          type: number
+          description: Amount of the bonus
+          example: 10
+        target:
+          type: string
+          description: Skill, stat or resistance the bonus applies to, when its kind needs one
+          example: perception
+        against:
+          type: string
+          description: Type of creature the bonus works against, when it is limited to one
+          example: undead
+      description: A bonus a magic item gives.
+      required:
+        - kind
+        - value
+    MagicItemSpellDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the spell
+          example: Light
+        level:
+          type: number
+          description: Level of the spell
+          example: 3
+        list:
+          type: string
+          description: Spell list the spell belongs to
+          example: light-law
+        use:
+          type: string
+          description: "How the spell is used: recipe when it only makes the item, otherwise how the item casts it"
+          enum:
+            - recipe
+            - constant
+            - daily
+            - charges
+            - at-will
+            - triggered
+            - emplaced
+            - single-use
+          example: daily
+        perDay:
+          type: number
+          description: Uses per day, only for the daily use
+          example: 2
+      description: "A spell of a magic item: one needed to make it, or one the item casts."
+      required:
+        - name
+        - level
+        - use
+    ItemMagicDto:
+      type: object
+      properties:
+        itemLevel:
+          type: number
+          description: Level of the magic item, 0 or more
+          example: 5
+        kind:
+          type: string
+          description: Kind of magic item, by how its magic works
+          enum:
+            - daily
+            - constant
+            - at-will
+            - triggered
+            - emplaced
+            - charged
+            - single-use
+            - potion
+            - rune-paper
+            - power-enhancer
+            - general-bonus
+            - stat-bonus
+            - skill
+            - armor
+            - weapon
+            - other
+          example: weapon
+        days:
+          type: number
+          description: Days of work to make it
+          example: 12
+        standardPrice:
+          type: number
+          description: Standard price in gold, with the base item included
+          example: 250
+        basePrice:
+          type: number
+          description: Part of the standard price that is the base item, in gold
+          example: 5
+        attunement:
+          type: boolean
+          description: Whether it needs attunement; false when missing
+          example: false
+        charges:
+          type: number
+          description: Most charges it holds
+          example: 20
+        realm:
+          type: string
+          description: Realm of magic of the item
+          enum:
+            - channeling
+            - essence
+            - mentalism
+            - hybrid
+          example: essence
+        bonuses:
+          description: Bonuses it gives; none when missing
+          type: array
+          items:
+            $ref: "#/components/schemas/MagicItemBonusDto"
+        spells:
+          description: Spells that make it and spells it casts; none when missing
+          type: array
+          items:
+            $ref: "#/components/schemas/MagicItemSpellDto"
+        section:
+          type: string
+          description: Section of the rulebook it comes from
+          example: "6.5"
+      description: "The magic of an item: its level and kind, what it costs to make and buy, and the bonuses and spells it gives."
+      required:
+        - itemLevel
+        - kind
+    ItemFeaturesDto:
+      type: object
+      properties:
+        container:
+          description: Data of a container
+          allOf:
+            - $ref: "#/components/schemas/ItemContainerDto"
+        light:
+          description: Data of a light source
+          allOf:
+            - $ref: "#/components/schemas/ItemLightDto"
+        transport:
+          description: Data of a mount or a vehicle
+          allOf:
+            - $ref: "#/components/schemas/ItemTransportDto"
+        ammunition:
+          description: Data of ammunition
+          allOf:
+            - $ref: "#/components/schemas/ItemAmmunitionDto"
+        poison:
+          description: Data of a poison
+          allOf:
+            - $ref: "#/components/schemas/ItemPoisonDto"
+        antidote:
+          description: Data of an antidote
+          allOf:
+            - $ref: "#/components/schemas/ItemAntidoteDto"
+        herb:
+          description: Data of a herb
+          allOf:
+            - $ref: "#/components/schemas/ItemHerbDto"
+        acid:
+          description: Data of an acid
+          allOf:
+            - $ref: "#/components/schemas/ItemAcidDto"
+        intoxicant:
+          description: Data of an intoxicant
+          allOf:
+            - $ref: "#/components/schemas/ItemIntoxicantDto"
+        gem:
+          description: Data of a gem
+          allOf:
+            - $ref: "#/components/schemas/ItemGemDto"
+        jewelry:
+          description: Data of a type of jewelry
+          allOf:
+            - $ref: "#/components/schemas/ItemJewelryDto"
+        animal:
+          description: Data of an animal for sale
+          allOf:
+            - $ref: "#/components/schemas/ItemAnimalDto"
+        property:
+          description: Data of a property
+          allOf:
+            - $ref: "#/components/schemas/ItemPropertyDto"
+        magic:
+          description: Data of a magic item, which an item of any category may have
+          allOf:
+            - $ref: "#/components/schemas/ItemMagicDto"
+      description: What an item does or is besides being carried, as optional blocks. An item has only the blocks that apply to it.
+    ItemCostDto:
+      type: object
+      properties:
+        min:
+          type: number
+          description: Lowest cost, in gold
+          example: 1
+        average:
+          type: number
+          description: Usual cost, in gold
+          example: 2
+        max:
+          type: number
+          description: Highest cost, in gold
+          example: 3
+      description: The range of the cost of an item, in gold. Each bound is optional.
+    ItemInfoDto:
+      type: object
+      properties:
+        cost:
+          description: Range of the cost of the item; null when it has no fixed cost
+          allOf:
+            - $ref: "#/components/schemas/ItemCostDto"
+        length:
+          type: number
+          description: Length of the item, in feet
+        weight:
+          type: number
+          description: Weight of the item, in pounds
+        strength:
+          type: number
+          description: Strength of the item, which its breakage checks use
+        productionHours:
+          type: number
+          description: Hours of work to make the item
+        stackable:
+          type: boolean
+          description: Whether several units are carried as one stack
+          example: false
+        rarity:
+          type: string
+          description: How hard the item is to find
+          enum:
+            - common
+            - uncommon
+            - rare
+            - very-rare
+          example: common
+        unique:
+          type: boolean
+          description: Whether the item is one of a kind
+          example: false
+        lotSize:
+          type: number
+          description: Units of the lot the item is sold in, such as 20 arrows; the cost and the weight are per unit
+          example: 20
+      description: The general data of an item, whatever its category.
+      required:
+        - stackable
+        - rarity
+        - unique
+    ItemModifierDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the modifier inside the item
+          example: sharpness
+        type:
+          type: string
+          enum:
+            - bonus
+            - item-damage
+            - skill-bonus
+            - material
+            - slayer
+          description: Type of the modifier
+          example: bonus
+        modifier:
+          type: string
+          description: What the modifier applies to, such as a skill, a material or a type of creature, when its type takes one
+        value:
+          type: number
+          description: Amount of the modifier, when its type takes one
+      description: A modifier an item gives to who carries it.
+      required:
+        - id
+        - type
+    ItemDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the item
+          example: dagger
+        name:
+          type: string
+          description: Name of the item; its identifier when it has none
+        realmId:
+          type: string
+          description: Realm the item belongs to; null for an item of the global catalog
+        category:
+          type: string
+          description: Category of the item
+          enum:
+            - weapon
+            - armor
+            - shield
+            - clothes
+            - coins
+            - tools
+            - food
+            - ammunition
+            - container
+            - light
+            - mount
+            - vehicle
+            - service
+            - instrument
+            - poison
+            - herb
+            - acid
+            - intoxicant
+            - gem
+            - jewelry
+            - animal
+            - property
+            - potion
+            - spell-item
+            - other
+          example: weapon
+        weapon:
+          type: object
+          description: Weapon data; null when the item is not a weapon
+        armor:
+          type: object
+          description: Armor data; null when the item is not an armor
+        shield:
+          type: object
+          description: Shield data; null when the item is not a shield
+        features:
+          description: "Data of what the item does or is, by block: container, light, poison, herb, gem, magic and others; null when it has none"
+          allOf:
+            - $ref: "#/components/schemas/ItemFeaturesDto"
+        info:
+          description: "General data: cost, size, weight and rarity"
+          allOf:
+            - $ref: "#/components/schemas/ItemInfoDto"
+        modifiers:
+          description: Modifiers the item gives to who carries it
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemModifierDto"
+        description:
+          type: string
+          description: Free text that describes the item
+          example: Some item description
+        imageUrl:
+          type: string
+          description: Address of the image of the item
+          example: https://example.com/image.png
+        owner:
+          type: string
+          description: Identifier of the user who created the item
+          example: user123
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Where the item comes from: system for the rulebooks, which only an administrator changes, or user"
+          example: system
+        access:
+          type: string
+          enum:
+            - manage
+            - write
+            - read
+          description: "What the caller can do with the item: read only reads it, write and manage also change and delete it"
+          example: write
+        version:
+          type: number
+          description: Number that grows with every change; send it back in the PATCH to detect a concurrent change
+          example: 0
+      description: "An item of the catalog: a type of weapon, armor, shield or other good, with what the caller can do with it."
+      required:
+        - id
+        - category
+        - weapon
+        - armor
+        - shield
+        - info
+        - description
+        - owner
+        - entitySource
+        - access
+        - version
+    ErrorDto:
+      type: object
+      properties:
+        statusCode:
+          type: number
+          description: HTTP status code
+          example: 404
+        error:
+          type: string
+          description: Error class
+          example: NotFoundError
+        code:
+          type: string
+          description: "Stable error code for clients: not-found, forbidden, validation, bad-request, conflict, version-conflict, duplicate-key..."
+          example: not-found
+        message:
+          description: Error message; a list of messages for request validation errors
+          oneOf:
+            - type: string
+            - type: array
+              items:
+                type: string
+          example: Item dagger not found
+        timestamp:
+          type: string
+          description: When the error happened, as an ISO 8601 date
+          example: 2023-01-01T00:00:00Z
+        path:
+          type: string
+          description: Request path, without the query string
+          example: /v1/items/dagger
+      description: The body of every error response.
+      required:
+        - statusCode
+        - error
+        - code
+        - message
+        - timestamp
+        - path
+    PaginationDto:
+      type: object
+      properties:
+        page:
+          type: number
+          description: Number of the page, from 0
+          example: 0
+        size:
+          type: number
+          description: Number of items per page
+          example: 10
+        totalElements:
+          type: number
+          description: Total number of elements
+          example: 42
+        totalPages:
+          type: number
+          description: Total number of pages
+          example: 5
+      description: Where a page is in the whole result of a search.
+      required:
+        - page
+        - size
+        - totalElements
+        - totalPages
+    ItemPageDto:
+      type: object
+      properties:
+        content:
+          description: Items of the page
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemDto"
+        pagination:
+          description: Where the page is in the whole result
+          allOf:
+            - $ref: "#/components/schemas/PaginationDto"
+      description: A page of items.
+      required:
+        - content
+        - pagination
+    ItemWeaponRangeDto:
+      type: object
+      properties:
+        from:
+          type: number
+          description: Distance the band starts at, in feet
+          example: 9.9
+        to:
+          type: number
+          description: Distance the band ends at, in feet
+          example: 20
+        bonus:
+          type: number
+          description: Modifier to the attack inside the band; negative for a penalty
+          example: -20
+      description: A range band of a ranged or thrown attack.
+      required:
+        - from
+        - to
+        - bonus
+    ItemWeaponModeDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - one-hand
+            - two-hands
+          description: Hands the mode uses
+          example: one-hand
+        attackTypes:
+          type: array
+          description: Kinds of attack the mode makes
+          example:
+            - melee
+          items:
+            type: string
+            enum:
+              - melee
+              - ranged
+              - thrown
+        attackTable:
+          type: string
+          description: Identifier of the attack table of the mode
+          example: dagger
+        fumbleTable:
+          type: string
+          description: Identifier of the fumble table of the mode
+          example: dagger
+        sizeAdjustment:
+          type: number
+          description: Adjustment to the size of the attack
+          example: 0
+        ranges:
+          description: Range bands of a ranged or thrown attack, each with its modifier
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemWeaponRangeDto"
+        alternativeTable:
+          type: string
+          description: Identifier of a second attack table the mode may use instead
+          example: dagger
+        obModifier:
+          type: number
+          description: Modifier to the offensive bonus of the mode, such as the penalty of an improvised weapon
+          example: -30
+      description: "A way to attack with a weapon: with one or two hands, with its attack table and ranges."
+      required:
+        - type
+        - attackTypes
+        - attackTable
+        - fumbleTable
+        - sizeAdjustment
+    ItemWeaponDto:
+      type: object
+      properties:
+        skillId:
+          type: string
+          description: Identifier of the skill that uses the weapon
+          example: dagger
+        fumble:
+          type: number
+          description: Fumble range of the weapon
+          example: 3
+        modes:
+          description: Ways to attack with the weapon, at least one
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemWeaponModeDto"
+        tags:
+          description: Tags of the type of weapon that its skill does not tell, such as fencing, which the fighting styles read
+          example:
+            - fencing
+          type: array
+          items:
+            type: string
+      description: "The data of a weapon: the skill that uses it and the ways to attack with it."
+      required:
+        - skillId
+        - fumble
+        - modes
+    ItemArmorDto:
+      type: object
+      properties:
+        slot:
+          type: string
+          description: Part of the body the armor is worn on
+          enum:
+            - body
+            - head
+            - legs
+            - arms
+          example: body
+        at:
+          type: number
+          description: Armor type, the number the attack tables are read with
+          example: 5
+        enc:
+          type: number
+          description: Weight of the armor as a percent of the weight of who wears it
+          example: 10
+        maneuverPenalty:
+          type: number
+          description: Penalty to the maneuvers while wearing the armor
+          example: -10
+        rangedPenalty:
+          type: number
+          description: Penalty to the ranged attacks while wearing the armor
+          example: 0
+        perceptionPenalty:
+          type: number
+          description: Penalty to perception while wearing the armor
+          example: 0
+        baseDifficulty:
+          type: string
+          description: Base difficulty of the maneuvers in the armor, as a difficulty code from c (casual) to ni (nigh impossible)
+          enum:
+            - c
+            - s
+            - r
+            - e
+            - l
+            - m
+            - h
+            - vh
+            - xh
+            - sf
+            - a
+            - ni
+          example: m
+        coverage:
+          type: array
+          description: Parts of the body it covers, its slot among them; only its slot when missing
+          example:
+            - body
+            - head
+            - arms
+            - legs
+          items:
+            type: string
+            enum:
+              - body
+              - head
+              - legs
+              - arms
+        class:
+          type: string
+          description: Weight class of a helmet, vambraces or greaves
+          enum:
+            - light
+            - medium
+            - heavy
+          example: heavy
+      description: "The data of an armor: where it is worn, how it protects and what it costs to wear."
+      required:
+        - slot
+        - at
+        - enc
+        - maneuverPenalty
+        - rangedPenalty
+        - perceptionPenalty
+        - baseDifficulty
+    ItemShieldDto:
+      type: object
+      properties:
+        db:
+          type: number
+          description: Defensive bonus of the shield
+          example: 20
+        blockCount:
+          type: number
+          description: Number of attacks the shield can block
+          example: 1
+      description: The data of a shield.
+      required:
+        - db
+        - blockCount
+    CreateItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: Name of the item
+          example: Dagger
+        realmId:
+          type: string
+          description: Realm the item is created in, which the caller must write; without it the item goes to the global catalog, which only an administrator may do
+          example: lotr
+        category:
+          type: string
+          description: Category of the item
+          enum:
+            - weapon
+            - armor
+            - shield
+            - clothes
+            - coins
+            - tools
+            - food
+            - ammunition
+            - container
+            - light
+            - mount
+            - vehicle
+            - service
+            - instrument
+            - poison
+            - herb
+            - acid
+            - intoxicant
+            - gem
+            - jewelry
+            - animal
+            - property
+            - potion
+            - spell-item
+            - other
+          example: weapon
+        weapon:
+          description: Weapon data, required when the category is weapon
+          allOf:
+            - $ref: "#/components/schemas/ItemWeaponDto"
+        armor:
+          description: Armor data, required when the category is armor
+          allOf:
+            - $ref: "#/components/schemas/ItemArmorDto"
+        shield:
+          description: Shield data, required when the category is shield
+          allOf:
+            - $ref: "#/components/schemas/ItemShieldDto"
+        features:
+          description: "Data of what the item does or is, by block: container, light, poison, herb, gem, magic and others"
+          allOf:
+            - $ref: "#/components/schemas/ItemFeaturesDto"
+        info:
+          description: "General data: cost, size, weight and rarity"
+          allOf:
+            - $ref: "#/components/schemas/ItemInfoDto"
+        modifiers:
+          description: Modifiers the item gives to who carries it, each one as its type requires
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemModifierDto"
+        description:
+          type: string
+          description: Free text that describes the item
+          example: Some item description
+        imageUrl:
+          type: string
+          description: Address of the image of the item
+          example: https://example.com/image.png
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: "Where the item comes from: system for the rulebooks, which only an administrator may send, or user; user when omitted"
+          example: user
+      description: The data of a new item. Its category decides which of the weapon, armor and shield data it needs.
+      required:
+        - name
+        - category
+        - info
+        - description
+    UpdateItemDto:
+      type: object
+      properties:
+        name:
+          type: string
+          description: New name of the item
+        weapon:
+          description: New weapon data, only for a weapon
+          allOf:
+            - $ref: "#/components/schemas/ItemWeaponDto"
+        armor:
+          description: New armor data, only for an armor
+          allOf:
+            - $ref: "#/components/schemas/ItemArmorDto"
+        shield:
+          description: New shield data, only for a shield
+          allOf:
+            - $ref: "#/components/schemas/ItemShieldDto"
+        features:
+          description: New data of what the item does or is, by block; null removes it
+          allOf:
+            - $ref: "#/components/schemas/ItemFeaturesDto"
+        info:
+          description: "New general data: cost, size, weight and rarity"
+          allOf:
+            - $ref: "#/components/schemas/ItemInfoDto"
+        modifiers:
+          description: New list of modifiers, which replaces the stored one
+          type: array
+          items:
+            $ref: "#/components/schemas/ItemModifierDto"
+        description:
+          type: string
+          description: New free text that describes the item
+          example: Some description.
+        imageUrl:
+          type: string
+          description: New address of the image of the item
+          example: https://example.com/image.png
+        version:
+          type: number
+          description: Version the client read; when the stored one is different the change is rejected with 409
+          example: 3
+        entitySource:
+          type: string
+          enum:
+            - system
+            - user
+          description: New source of the item; only an administrator may send system
+          example: user
+      description: The changes to an item. A field that is missing keeps its value, and an object that is sent replaces the stored one whole.
+      required:
+        - description
+    AddItemModifierDto:
+      type: object
+      properties:
+        type:
+          type: string
+          enum:
+            - bonus
+            - item-damage
+            - skill-bonus
+            - material
+            - slayer
+          description: Type of the modifier
+          example: bonus
+        modifier:
+          type: string
+          description: What the modifier applies to, such as a skill, a material or a type of creature, when its type takes one
+          example: animals
+        value:
+          type: number
+          description: Amount of the modifier, when its type takes one
+          example: 15
+      description: A modifier to add to an item. The type decides whether the target and the value are required or forbidden.
+      required:
+        - type
+    ItemModifierOptionDto:
+      type: object
+      properties:
+        modifierType:
+          type: string
+          description: Type of modifier the option describes
+          enum:
+            - bonus
+            - item-damage
+            - skill-bonus
+            - material
+            - slayer
+          example: skill-bonus
+        selectorType:
+          type:
+            - string
+            - "null"
+          description: Where the target is chosen from, such as the skills or an enumeration; null when the type has no target
+          example: "@skill"
+        value:
+          type: string
+          enum:
+            - required
+            - optional
+            - forbidden
+          description: Whether the value is required, optional or forbidden
+        modifier:
+          type: string
+          enum:
+            - required
+            - optional
+            - forbidden
+          description: Whether the target is required, optional or forbidden
+        specialization:
+          type: string
+          enum:
+            - required
+            - optional
+            - forbidden
+          description: Whether the specialization is required, optional or forbidden
+      description: "What a type of item modifier needs: whether its value, its target and its specialization are required, optional or forbidden."
+      required:
+        - modifierType
+        - selectorType
+        - value
+        - modifier
+        - specialization
+    MaterialCostDto:
+      type: object
+      properties:
+        add:
+          type:
+            - number
+            - "null"
+          description: Gold added to the price of the base item
+        multiplier:
+          type:
+            - number
+            - "null"
+          description: Multiplier of the price of the base item
+      description: "The cost of a material, in gold: an amount added to the price of the base item, or a multiplier of it."
+      required:
+        - add
+        - multiplier
+    MaterialDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the material
+          example: e2e-steel
+        group:
+          type: string
+          description: Family of the material
+          enum:
+            - metal
+            - wood
+            - bow-wood
+            - stone
+            - cloth
+            - leather
+            - other
+        durability:
+          type: number
+          description: Modifier to the strength of the item in its breakage checks
+        workability:
+          type:
+            - number
+            - "null"
+          description: Modifier to the maneuver that crafts the item, and the same percent less time to make it; null when it follows a rule of its own
+        bonus:
+          type: number
+          description: "Bonus of the item: to its offensive or defensive bonus, its shield bonus or its range increment"
+        bluntBonus:
+          type:
+            - number
+            - "null"
+          description: Bonus of a blunt weapon, when it differs
+        metalBonus:
+          type:
+            - number
+            - "null"
+          description: Bonus when it replaces metal, when it differs
+        cost:
+          description: Cost of the material
+          allOf:
+            - $ref: "#/components/schemas/MaterialCostDto"
+        costPerPound:
+          type:
+            - number
+            - "null"
+          description: Cost of a pound of the material, in gold
+        density:
+          type:
+            - number
+            - "null"
+          description: Density of the material, in pounds per cubic foot
+        magical:
+          type: boolean
+          description: Whether the material is magical
+        alloy:
+          type: boolean
+          description: Whether the material is an alloy
+        alloyDifficulty:
+          type:
+            - string
+            - "null"
+          description: Difficulty of the maneuver that makes the alloy
+        armorWeightMultiplier:
+          type:
+            - number
+            - "null"
+          description: Weight of an armor of this material, as a fraction of the usual one
+        uses:
+          type: array
+          description: Kinds of item the material can be used for
+          items:
+            type: string
+            enum:
+              - weapon
+              - ammunition
+              - launcher
+              - armor
+              - shield
+      description: A superior material an item can be made of, with what it changes in the item.
+      required:
+        - id
+        - group
+        - durability
+        - workability
+        - bonus
+        - bluntBonus
+        - metalBonus
+        - cost
+        - costPerPound
+        - density
+        - magical
+        - alloy
+        - alloyDifficulty
+        - armorWeightMultiplier
+        - uses
+    NegotiationRowDto:
+      type: object
+      properties:
+        min:
+          type:
+            - number
+            - "null"
+          example: 1
+          description: Lowest total of the row; no lower limit when null
+        max:
+          type:
+            - number
+            - "null"
+          example: 10
+          description: Highest total of the row; no upper limit when null
+        purchase:
+          type:
+            - number
+            - "null"
+          description: Percent of the expected price when buying; null when the row gives no deal
+        sale:
+          type:
+            - number
+            - "null"
+          description: Percent of the expected price when selling; null when the row gives no deal
+        outcome:
+          type: string
+          description: "Special result of the row: no deal, a deal gone wrong or a better offer"
+          enum:
+            - no-agreement
+            - absolute-failure
+            - special-offer
+      description: "A row of the negotiation table: the percent of the expected price for a range of totals of the roll."
+      required:
+        - min
+        - max
+        - purchase
+        - sale
+    PriceFactorOptionDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of the option
+          example: merchant
+        value:
+          type: number
+          description: Value of the option
+      description: An option of a market condition that is a choice.
+      required:
+        - key
+        - value
+    PriceFactorDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of the condition
+          example: supply-demand
+        type:
+          type: string
+          description: "How the condition is set: a choice, a flag or a number"
+          enum:
+            - choice
+            - flag
+            - number
+        mode:
+          type: string
+          enum:
+            - multiplier
+            - percent
+          description: "How its value changes the expected price: as a multiplier, or as percent points added"
+        value:
+          type: number
+          description: Value of a flag
+        options:
+          description: Options of a choice
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceFactorOptionDto"
+        perUnit:
+          type: number
+          description: Value of each unit of a number
+        min:
+          type: number
+          description: Lowest number of units
+        max:
+          type: number
+          description: Highest number of units
+        contexts:
+          type: array
+          description: Sides of a deal it applies to; both when missing
+          items:
+            type: string
+            enum:
+              - purchase
+              - sale
+        description:
+          type: string
+          description: Text that explains the condition
+      description: "A market condition that changes the expected price: a choice among options, a flag with a value, or a number of units with a value each."
+      required:
+        - key
+        - type
+        - mode
+    TaxRowDto:
+      type: object
+      properties:
+        key:
+          type: string
+          description: Key of the tax or toll
+          example: bridge-toll
+        cost:
+          type:
+            - number
+            - "null"
+          description: Cost in gold; null when it has no fixed cost
+        unit:
+          type:
+            - string
+            - "null"
+          description: What the cost is charged per
+        notes:
+          type:
+            - string
+            - "null"
+          description: Notes on the tax or toll
+      description: A row of the table of taxes and tolls.
+      required:
+        - key
+        - cost
+        - unit
+        - notes
+    TradingTablesDto:
+      type: object
+      properties:
+        negotiation:
+          description: "Negotiation table: the percent of the expected price by total of the roll"
+          type: array
+          items:
+            $ref: "#/components/schemas/NegotiationRowDto"
+        priceFactors:
+          description: Market conditions that change the expected price
+          type: array
+          items:
+            $ref: "#/components/schemas/PriceFactorDto"
+        taxation:
+          description: Taxes and tolls; empty until they are imported
+          type: array
+          items:
+            $ref: "#/components/schemas/TaxRowDto"
+      description: The reference tables to buy and sell goods.
+      required:
+        - negotiation
+        - priceFactors
+        - taxation
+    TreasureTablesDto:
+      type: object
+      properties:
+        id:
+          type: string
+          description: Identifier of the tables, always the same
+          enum:
+            - treasure
+          example: treasure
+        codes:
+          type: object
+          additionalProperties: true
+          description: "Quality each treasure code stands for, by kind of treasure: {wealth, lifestyle, magic}, each a map from the code to a quality"
+        wealthRolls:
+          type: array
+          items:
+            type: object
+          description: "How many times wealth is rolled: {min, max, rolls} by range of the roll"
+        wealthValue:
+          type: array
+          items:
+            type: object
+          description: "Value of a wealth roll: {min, max, valueMin, valueMax} by range of the roll"
+        wealthValueModifiers:
+          type: array
+          items:
+            type: object
+          description: "Modifiers to the roll of the value of the wealth: {key, value}"
+        wealthType:
+          type: array
+          items:
+            type: object
+          description: "Form the wealth takes: {min, max, type, multiplier} by range of the roll, where type is coins, gems, jewelry or art"
+        wealthMultipliers:
+          type: object
+          additionalProperties: true
+          description: Multiplier of the wealth by quality, from very-poor to very-rich
+        jewelryTypes:
+          type: array
+          items:
+            type: object
+          description: "Type of jewelry found: {min, max, itemTypeId} by range of the roll, where itemTypeId is an item of the catalog"
+        artTypes:
+          type: array
+          items:
+            type: object
+          description: "Type of art found: {min, max, key} by range of the roll"
+        gearQuality:
+          type: array
+          items:
+            type: object
+          description: "Quality of the gear found: {min, max} and, for each quality, {total, max}"
+        magicTreasure:
+          type: array
+          items:
+            type: object
+          description: "Magic items found: {min, max} and, for each quality, the list of modifiers of its rolls"
+        magicMaxLevel:
+          type: object
+          additionalProperties: true
+          description: Highest level of a magic item by quality; no limit when null
+        itemType:
+          type: array
+          items:
+            type: object
+          description: "Table a magic item is rolled on: {min, max, table} by range of the roll"
+        magicTables:
+          type: object
+          additionalProperties: true
+          description: "Magic item tables, by name (melee, ranged, armor, utility, spell, charged): each one a list of rows by range of a roll from 1 to 300"
+        randomWeapons:
+          type: object
+          additionalProperties: true
+          description: "Random weapons: {table, size, groups}, the rows that pick the group and the size, and the weapons of each group"
+        creatureTypes:
+          type: array
+          items:
+            type: object
+          description: "Type of creature a bonus works against: {min, max, key} by range of the roll"
+        randomArmor:
+          type: array
+          items:
+            type: object
+          description: "Random armor: {min, max, itemTypeId, at, shield} by range of the roll"
+        randomSpells:
+          type: object
+          additionalProperties: true
+          description: "Random spells: {realm, lists}, the rows that pick the realm and the spell lists of each realm"
+        gems:
+          type: object
+          additionalProperties: true
+          description: "Random gems: {precious, semiPrecious}, each a table by columns of rows that pick a gem of the catalog"
+        standardPricing:
+          type: object
+          additionalProperties: true
+          description: Standard pricing of the magic items, with the prices in silver
+        version:
+          type: number
+          example: 1
+          description: Number that grows when the tables change
+      description: The reference tables to generate a random treasure, and the standard pricing of the magic items. The nested tables are described loosely.
+      required:
+        - id
+        - codes
+        - wealthRolls
+        - wealthValue
+        - wealthValueModifiers
+        - wealthType
+        - wealthMultipliers
+        - jewelryTypes
+        - artTypes
+        - gearQuality
+        - magicTreasure
+        - magicMaxLevel
+        - itemType
+        - magicTables
+        - randomWeapons
+        - creatureTypes
+        - randomArmor
+        - randomSpells
+        - gems
+        - standardPricing
+        - version
+externalDocs:
+  description: Project documentation
+  url: https://github.com/labcabrera/rmu-api-items/tree/master/docs

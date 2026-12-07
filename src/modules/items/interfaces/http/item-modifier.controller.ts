@@ -11,8 +11,13 @@ export class ItemModifierController {
 
   @Get('options')
   @HttpCode(HttpStatus.OK)
-  @ApiOperation({ operationId: 'getItemModifierOptions', summary: 'What each modifier type needs (public, without a token)' })
-  @ApiOkResponse({ type: [ItemModifierOptionDto] })
+  @ApiOperation({
+    operationId: 'getItemModifierOptions',
+    summary: 'List what each modifier type needs',
+    description:
+      'Returns, for each type of item modifier, whether its value, its target and its specialization are required, optional or forbidden. It is public: it needs no token.',
+  })
+  @ApiOkResponse({ type: [ItemModifierOptionDto], description: 'The options of every type of modifier' })
   getModifiers(): ItemModifierOptionDto[] {
     const options: ItemModifierOption[] = this.optionService.getOptions();
     return options.map(o => ItemModifierOptionDto.fromEntity(o));
